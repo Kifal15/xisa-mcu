@@ -14,6 +14,11 @@ be useful for real-time and energy-aware scheduling?
   2026): needs separate memories or heavy state transformation.
 - Gap: no live cross-ISA migration on a single MCU die with shared SRAM.
 
+## Status (Dec 2026)
+M1, M2, M3, M4 and the simulation part of M5 are done; see results/README.md.
+Remaining: hardware validation (M1c/M5b), energy, a robust online policy,
+automatic stack transformation for arbitrary C (beyond safe-point tasks).
+
 ## Plan
 1. **M1 (done, sim):** boot both ISAs, SPSC ring over shared SRAM, zero-copy offload.
 2. **M1c (hardware):** reproduce M1 on a Pico 2 in mixed mode (ARCHSEL per core).
