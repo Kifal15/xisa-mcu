@@ -1,2 +1,9 @@
 build/
 *.log
+bench/out/
+third_party/
+tools/hazard3/Hazard3/
+tools/hazard3/tb-rp2350
+tools/picoem/target/
+tools/picoem/rp2350-emu-patched/
+tools/picoem/Cargo.lock
