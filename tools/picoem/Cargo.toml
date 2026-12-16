@@ -1,0 +1,10 @@
+[package]
+name = "m33run"
+version = "0.1.0"
+edition = "2021"
+description = "Run bare-metal benchmark images on the picoem RP2350 emulator (Cortex-M33 or Hazard3 core 0)"
+
+[dependencies]
+# rp2350-emu 0.2.6 with tools/picoem/picoem_dp_transfers.patch applied
+# (adds the FPv5-SP-D16 64-bit register transfers GCC emits for doubles).
+rp2350-emu = { path = "rp2350-emu-patched" }
