@@ -1,0 +1,36 @@
+// RP2350-like mixed-ISA virtual chip (functional model, not cycle-accurate).
+// One Arm Cortex-M33 + one RISC-V Hazard3-class (RV32IMAC+Zba/Zbb/Zbs) core,
+// sharing the same bus, flash (XIP window) and SRAM, as on RP2350 in mixed mode.
+// Addresses follow the RP2350 datasheet memory map where modelled.
+
+flash: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x400000          // 4 MB QSPI flash (Pico 2), XIP window
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x82000           // 520 KB: SRAM0-7 striped + SRAM8/9 (0x20080000..)
+
+uart0: UART.PL011 @ sysbus 0x40070000   // used by the Arm core
+uart1: UART.PL011 @ sysbus 0x40078000   // used by the RISC-V core
+
+nvic: IRQControllers.NVIC @ sysbus new Bus.BusPointRegistration {
+        address: 0xE000E000;
+        cpu: cpu_arm
+    }
+    priorityMask: 0xF0
+    systickFrequency: 150000000
+    IRQ -> cpu_arm@0
+
+cpu_arm: CPU.CortexM @ sysbus
+    cpuType: "cortex-m33"
+    nvic: nvic
+    cpuId: 0
+
+clint: IRQControllers.CoreLevelInterruptor @ sysbus 0x02000000
+    [0,1] -> cpu_rv@[3,7]
+    frequency: 150000000
+
+cpu_rv: CPU.RiscV32 @ sysbus
+    cpuType: "rv32imac_zicsr_zifencei_zba_zbb_zbs"
+    privilegedArchitecture: PrivilegedArchitecture.Priv1_10
+    timeProvider: clint
+    hartId: 1

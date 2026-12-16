@@ -1,0 +1,12 @@
+# Boots both ISAs side by side on the RP2350-like mixed-ISA virtual chip.
+using sysbus
+mach create "rp2350_mixed"
+machine LoadPlatformDescription $ORIGIN/rp2350_mixed.repl
+
+sysbus LoadELF $ORIGIN/../build/arm.elf   false true cpu_arm
+sysbus LoadELF $ORIGIN/../build/riscv.elf false true cpu_rv
+cpu_arm VectorTableOffset 0x10000000
+cpu_rv  PC 0x10040000
+
+uart0 CreateFileBackend $ORIGIN/../build/uart0_arm.log true
+uart1 CreateFileBackend $ORIGIN/../build/uart1_riscv.log true
