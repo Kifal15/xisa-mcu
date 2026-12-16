@@ -1,0 +1,129 @@
+{
+ "inputs_cycles": {
+  "CRC": [
+   2033451,
+   2163914
+  ],
+  "FIR": [
+   922930,
+   13757550
+  ],
+  "MIX": [
+   2422704,
+   7491394
+  ],
+  "MIX_float": [
+   254928,
+   5202994
+  ],
+  "MIX_int": [
+   2167776,
+   2288400
+  ]
+ },
+ "migration_cycles": {
+  "release": [
+   16.0,
+   47.0
+  ],
+  "acquire": [
+   19.0,
+   36.0
+  ],
+  "decide": [
+   23.0,
+   24.0
+  ],
+  "roundtrip": [
+   37.0,
+   84.0
+  ]
+ },
+ "best_static_assignment": {
+  "CRC": "RISC-V",
+  "FIR": "Arm",
+  "MIX": "Arm"
+ },
+ "policies": {
+  "Arm only": {
+   "makespan_cycles": 5379085,
+   "improvement_vs_best_static_pct": -60.8,
+   "migrations": 0,
+   "util_arm_pct": 100.0,
+   "util_rv_pct": 0.0
+  },
+  "RISC-V only": {
+   "makespan_cycles": 23412858,
+   "improvement_vs_best_static_pct": -599.8,
+   "migrations": 0,
+   "util_arm_pct": 0.0,
+   "util_rv_pct": 100.0
+  },
+  "best static (no migration)": {
+   "makespan_cycles": 3345634,
+   "improvement_vs_best_static_pct": 0.0,
+   "migrations": 0,
+   "util_arm_pct": 100.0,
+   "util_rv_pct": 64.7
+  },
+  "phase affinity (migration)": {
+   "makespan_cycles": 5379085,
+   "improvement_vs_best_static_pct": -60.8,
+   "migrations": 0,
+   "util_arm_pct": 100.0,
+   "util_rv_pct": 0.0
+  },
+  "EFT dynamic (migration)": {
+   "makespan_cycles": 3030390,
+   "improvement_vs_best_static_pct": 9.4,
+   "migrations": 7,
+   "util_arm_pct": 99.8,
+   "util_rv_pct": 82.4
+  },
+  "optimised plan (migration)": {
+   "makespan_cycles": 3030901,
+   "improvement_vs_best_static_pct": 9.4,
+   "migrations": 7,
+   "util_arm_pct": 95.8,
+   "util_rv_pct": 100.0
+  }
+ },
+ "lower_bound_cycles": 2764197,
+ "optimised_plan": {
+  "CRC": "RRRRRRRRRRRRRRRRRRRRRRRRARRRRARR",
+  "FIR": "AAARAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "MIX": "AAAAAAAAAAAAAAAAAAAAAAAAAAAARRRR"
+ },
+ "sensitivity": {
+  "0.75": {
+   "best_static": 2509226,
+   "eft_pct": -15.1,
+   "optimised_pct": 4.3,
+   "bound_pct": 6.0
+  },
+  "0.9": {
+   "best_static": 3011071,
+   "eft_pct": 11.2,
+   "optimised_pct": 6.6,
+   "bound_pct": 13.2
+  },
+  "1.0": {
+   "best_static": 3345634,
+   "eft_pct": 9.4,
+   "optimised_pct": 9.4,
+   "bound_pct": 17.4
+  },
+  "1.1": {
+   "best_static": 3680197,
+   "eft_pct": 16.9,
+   "optimised_pct": 12.8,
+   "bound_pct": 21.2
+  },
+  "1.25": {
+   "best_static": 4182042,
+   "eft_pct": 2.2,
+   "optimised_pct": 15.3,
+   "bound_pct": 26.3
+  }
+ }
+}
