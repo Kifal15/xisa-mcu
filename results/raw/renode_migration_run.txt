@@ -1,0 +1,45 @@
+=== Arm Cortex-M33 (uart0) ===
+[M33] boot: Arm Cortex-M33 core up
+[M33] RISC-V core reported ready
+[M33] PING reply arg0=0xffffedcb
+[M33] CRC32 on Arm   = 0x5d3de8ed
+[M33] CRC32 on RISC-V= 0x5d3de8ed
+[M33] RESULT: MATCH - cross-ISA offload OK
+
+[M33] scenario: arm-only
+[M33]   CRC32  result=0xfb5f17bd migrations=0 steps arm/rv=32/0  OK
+[M33]   FIR-f32 result=0x100743a6 migrations=0 steps arm/rv=32/0  OK
+[M33]   MIX    result=0xb59e8bed migrations=0 steps arm/rv=32/0  OK
+[M33]   safe points arm/rv=93/0
+
+[M33] scenario: rv-only
+[M33]   CRC32  result=0xfb5f17bd migrations=0 steps arm/rv=0/32  OK
+[M33]   FIR-f32 result=0x100743a6 migrations=0 steps arm/rv=0/32  OK
+[M33]   MIX    result=0xb59e8bed migrations=0 steps arm/rv=0/32  OK
+[M33]   safe points arm/rv=0/93
+
+[M33] scenario: ping-pong(k=1)
+[M33]   CRC32  result=0xfb5f17bd migrations=31 steps arm/rv=16/16  OK
+[M33]   FIR-f32 result=0x100743a6 migrations=31 steps arm/rv=16/16  OK
+[M33]   MIX    result=0xb59e8bed migrations=31 steps arm/rv=16/16  OK
+[M33]   safe points arm/rv=47/46
+
+[M33] scenario: ping-pong(k=3)
+[M33]   CRC32  result=0xfb5f17bd migrations=10 steps arm/rv=17/15  OK
+[M33]   FIR-f32 result=0x100743a6 migrations=10 steps arm/rv=15/17  OK
+[M33]   MIX    result=0xb59e8bed migrations=10 steps arm/rv=17/15  OK
+[M33]   safe points arm/rv=47/46
+
+[M33] scenario: affinity
+[M33]   CRC32  result=0xfb5f17bd migrations=1 steps arm/rv=1/31  OK
+[M33]   FIR-f32 result=0x100743a6 migrations=0 steps arm/rv=32/0  OK
+[M33]   MIX    result=0xb59e8bed migrations=7 steps arm/rv=16/16  OK
+[M33]   safe points arm/rv=48/45
+
+[M33] MIGRATION: ALL SCENARIOS MATCH single-ISA results
+[M33] done
+=== RISC-V Hazard3-class (uart1) ===
+[RV32] boot: RISC-V core up
+[RV32] shared region found, serving requests
+[RV32] computed CRC32 over shared buffer
+[RV32] stop

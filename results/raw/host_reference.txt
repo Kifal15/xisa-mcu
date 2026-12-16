@@ -1,0 +1,3 @@
+CRC32    0xfb5f17bd
+FIR-f32  0x100743a6
+MIX      0xb59e8bed

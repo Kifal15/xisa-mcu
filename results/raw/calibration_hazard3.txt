@@ -1,0 +1,2 @@
+XB cycles=0x00248d56 ok=1
+CoreMark/MHz = 4.175 (published RP2350 Hazard3: 4.15)
