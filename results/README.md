@@ -206,6 +206,14 @@ What this says:
 The identical pair must not be given the coroutine build. Two identical cores have no
 need for ISA-neutral coroutines, and charging them for it would flatter the mixed pair.
 
+**Hardware or software?** `analysis/no_overhead.py` recomputes every workload with the
+times of ordinary functions and no runtime cost on either side (`no_overhead.txt`). The
+mixed pair would then be ahead of the ideally scheduled identical pair by a median 6.5%
+with six tasks (9 of 10 workloads), 6.5% with three (6 of 10) and 3.2% with integer tasks
+only (4 of 4), against +0.6%, -0.3% and -2.0% measured. So most of the hardware's
+advantage is consumed by the cost of coroutines and planning. These margins are smaller
+than the uncertainty of the M33 model.
+
 **Memory and quantum.** One workload (`base_*`), finish time of the mixed pair in
 million cycles: 3.17 with ideal memory, 3.21 with bank conflicts and each core's code
 in its own banks, 3.34 with both cores' code in the same banks. With a scheduling
@@ -224,8 +232,10 @@ once per task and assumes that later runs do similar work.
 
 **Planner.** Integer only. Over 10,000 random workloads of 2 to 8 tasks its split
 finishes a mean 0.041% and at most 0.398% after the exact optimum
-(`analysis/check_split.py`). One decision costs an average of 1,190 to 2,030 cycles on
-Hazard3 and 1,400 to 2,340 on the M33 model (`raw/sched_cost.txt`).
+(`analysis/check_split.py`). One decision with the progress clock costs an average of 2,700 cycles with two tasks,
+3,500 with four, 4,800 with six and 6,100 with eight, about the same on both cores. The
+longest of 64 random states, which needs the planner's slow path, takes 9,700
+(`raw/sched_cost.txt`).
 
 **Learning online instead.** The first version learned cycles per safe point by
 running every task on both cores. In the co-simulator its median distance from the
@@ -233,20 +243,20 @@ bound is **19% for six tasks**, 12% for three and 7% for four integer tasks. Rea
 do not space their safe points evenly: a long closing loop after the last safe point,
 for example, looks like no work at all.
 
-**Trace-driven study.** 400 random Embench workloads per row, evenly spaced safe
+**Simplified simulation.** No firmware runs here, only task totals. 400 random Embench workloads per row, evenly spaced safe
 points, 100k-cycle quantum, migrations and decisions charged. The baseline is the
 better uniform pair with ideal scheduling at no cost (`raw/online_study.txt`):
 
 | tasks | gap, progress clock | gap, learning online | best static placement | clock vs best uniform pair |
 |---|---|---|---|---|
-| 3 | 0.2% | 1.0% | 16.1% | wins 55%, median +1.6% |
-| 4 | 0.1% | 1.0% | 6.9% | wins 67%, median +3.9% |
-| 6 | 0.1% | 1.0% | 4.0% | wins 79%, median +6.2% |
-| 8 | 0.1% | 1.1% | 2.7% | wins 83%, median +8.5% |
+| 3 | 0.2% | 1.1% | 16.1% | wins 55.0%, median +1.6% |
+| 4 | 0.2% | 1.2% | 6.9% | wins 66.8%, median +3.9% |
+| 6 | 0.2% | 1.3% | 4.0% | wins 78.5%, median +6.2% |
+| 8 | 0.2% | 1.5% | 2.7% | wins 82.2%, median +8.4% |
 
-The "learning online" column shows how misleading the even-spacing assumption is: 1%
-here against 19% with real tasks. If the remaining number of safe points is unknown as
-well, the scheduler does no better than round-robin (11.4% and 10.9% for six tasks).
+The "learning online" column shows how misleading the even-spacing assumption is: about 1%
+here against 19% with real tasks (part of the 19% is also the trial runs on the slower core). If the remaining number of safe points is unknown as
+well, the scheduler does no better than round-robin (12.5% and 10.9% for six tasks).
 
 ## Limitations
 
