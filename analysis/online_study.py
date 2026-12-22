@@ -23,7 +23,7 @@ import json, pathlib, numpy as np
 import config_study as cs
 ROOT = cs.ROOT
 MIG = {(0, 1): 71.0, (1, 0): 116.0}
-DECIDE = lambda n: 2400.0                            # measured: 1200-2350 cycles on average for 2-8 tasks (coro/measure_sched.sh)
+DECIDE = lambda n: float(np.interp(n, [1, 2, 4, 6, 8], [2000, 2723, 3530, 4791, 6072]))   # measured averages, slower core (coro/measure_sched.sh)
 CAP = 10                                            # longest run between decisions, in quanta
 
 def split(A, R, it=30):
