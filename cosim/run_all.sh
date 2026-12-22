@@ -21,7 +21,7 @@ C="COARSE=1 PAIR=1"; W=REPS=40,5,10,11,4,2; O="-DFW_SCHED_ONLY -DFW_ONEPASS"
 b base_ideal $C RVBASE=0x20060000 $W DEFS="$O";                for p in am aa; do job base_ideal $p base_ideal_$p 0x20060000; done
 b base_same  $C $W DEFS="$O";                                  for p in am aa; do job base_same $p base_same_$p 0x20020000 --banks; done
 for q in 25 50 100 200; do b base_q$q $C RVBASE=0x20060000 QUANTUM=${q}000 $W DEFS="$O"; job base_q$q am base_q${q}_am 0x20060000 --banks; done
-job base_q100 aa base_q100_aa 0x20060000 --banks
+job base_q100 aa base_q100_aa 0x20060000 --banks; job base_q100 rr base_q100_rr 0x20060000 --banks
 
 # 3. Random workloads. Each task in use takes 0.3-2 M cycles on its faster core.
 #    Fixed seed; every workload drawn is run and reported. Two Hazard3 cores are
