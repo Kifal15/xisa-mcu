@@ -28,7 +28,7 @@ using instead of two identical ones?
 - **End-to-end migration takes about 82–84 cycles from Arm to RISC-V and 108–109 from RISC-V to Arm** (0.55–0.73 µs at 150 MHz), from the decision on one core to a repaired frame on the other. It does not depend on call depth and copies no data.
 - **The number of safe points passed is a progress clock both ISAs share.** A scheduler that uses a recorded time curve against that clock finishes a median 0.1–0.4% after the theoretical optimum for workloads that contain integer tasks, with all its overheads included. It is a median 4.1% (six tasks) and 16.1% (three tasks) faster than the best static placement on the same mixed pair.
 - **A mixed Arm + RISC-V pair is roughly a tie with two identical cores on these tasks.** For ten random six-task workloads the median speed-up is +1.4% over the better identical pair as measured, and +0.6% if that pair is also given ideal scheduling for free. Integer-only workloads tie or lose slightly. Floating-point-only workloads lose badly (47–88% longer), because Hazard3 has no FPU.
-- Embench programs prefer one ISA more strongly than these tasks do. In an analytical comparison without runtime overheads the mixed pair wins 79% of random six-task Embench workloads, median +6.4%.
+- **Most of the difference is software cost.** With function times and no runtime cost, the mixed pair would be a median 6.5% ahead on the same six-task workloads (`analysis/no_overhead.py`). An independent estimate from Embench, also without software cost, gives +6.4%, with the mixed pair ahead in 79% of workloads.
 - **Learning each task's speed by running it on both cores does not work well on real tasks**: a median 19% from the optimum for six tasks, because safe points are unevenly spaced.
 - Timing sources checked against published numbers: Hazard3 RTL 4.175 CoreMark/MHz against the 4.15 the Hazard3 project publishes for the RP2350 configuration; Cortex-M33 model 2.50 against 2.53 measured on silicon.
 
@@ -128,6 +128,7 @@ python3 analysis/check_split.py              # firmware planner vs exact solver 
 bash cosim/link.sh                           # -> cosim/xcosim
 bash cosim/run_all.sh                        # every experiment, about 45 min; skips logs already present
 python3 analysis/cosim_table.py              # -> the table in results/cosim_table.txt
+python3 analysis/no_overhead.py              # hardware advantage without software cost -> results/no_overhead.txt
 ```
 
 Expected tail of the migration demo:
