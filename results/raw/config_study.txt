@@ -1,0 +1,25 @@
+random Embench mixes, all configurations optimally scheduled WITH migration
+tasks mixed wins  median    p10    p90  vs A+A  vs R+R migr. vs static
+    2      20.8%   +0.0%  -3.8% +13.9%  +15.3%   +0.0%           +0.0%
+    3      56.3%   +1.7%  -6.9% +12.9%  +11.0%   +3.7%          +14.9%
+    4      66.5%   +3.3%  -5.1% +12.6%  +11.4%   +4.7%           +6.9%
+    6      78.8%   +6.4%  -2.5% +15.7%  +12.2%   +8.9%           +4.1%
+    8      85.9%   +8.9%  -0.7% +17.4%  +12.7%  +11.8%           +2.8%
+
+by float share of the work (6 tasks; float = minver cubic nbody st)
+  0/6 float: mixed wins  28.8%  median  -1.8%  vs A+A  +13.3%  vs R+R    -1.8%
+  1/6 float: mixed wins  81.0%  median  +6.4%  vs A+A  +12.4%  vs R+R    +6.7%
+  2/6 float: mixed wins  99.4%  median  +9.7%  vs A+A  +11.1%  vs R+R   +21.6%
+  3/6 float: mixed wins  98.0%  median  +9.0%  vs A+A   +9.0%  vs R+R   +54.9%
+  4/6 float: mixed wins  84.5%  median  +4.9%  vs A+A   +4.9%  vs R+R   +67.4%
+  5/6 float: mixed wins  36.5%  median  -0.6%  vs A+A   -0.6%  vs R+R   +77.6%
+  6/6 float: mixed wins   0.0%  median  -5.4%  vs A+A   -5.4%  vs R+R   +93.9%
+
+sensitivity: Cortex-M33 cycles scaled (6 tasks)
+  x0.75: mixed wins  28.8%  median  -2.9%  p10  -6.2%
+  x0.90: mixed wins  91.2%  median  +4.9%  p10  +0.7%
+  x1.00: mixed wins  79.4%  median  +6.6%  p10  -2.3%
+  x1.10: mixed wins  60.5%  median  +4.8%  p10  -6.3%
+  x1.25: mixed wins  48.1%  median  -0.7%  p10 -11.3%
+
+without minver (the 7.9x outlier), 6 tasks: mixed wins 68.5%  median +3.1%

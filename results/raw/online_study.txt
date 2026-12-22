@@ -1,0 +1,33 @@
+A. task lengths UNKNOWN (non-clairvoyant): every configuration online
+tasks  LAM vs optimum  round-robin  affinity   mixed+LAM vs best homogeneous round-robin
+    3          +22.6%       +17.8%    +37.9%   wins  26.2%  median -11.6%
+    4          +14.1%       +11.9%    +39.5%   wins  32.0%  median -4.4%
+    6          +11.4%       +10.9%    +33.7%   wins  39.8%  median -2.0%
+    8           +9.2%       +10.3%    +30.6%   wins  50.5%  median +0.6%
+
+B. remaining safe points KNOWN, speeds still learned online; homogeneous baseline is offline-optimal
+    3 gap +1.0% (p90 +3.3%)  oracle static +16.1%   vs best homogeneous: wins 50.0%, median +0.5% [-8.0,+10.9]  migrations 6 decisions 19
+    4 gap +1.0% (p90 +2.8%)  oracle static +6.9%   vs best homogeneous: wins 60.5%, median +2.7% [-7.0,+12.5]  migrations 7 decisions 25
+    6 gap +1.0% (p90 +1.5%)  oracle static +4.0%   vs best homogeneous: wins 76.5%, median +5.1% [-2.9,+14.3]  migrations 10 decisions 36
+    8 gap +1.1% (p90 +1.5%)  oracle static +2.7%   vs best homogeneous: wins 78.8%, median +7.4% [-1.6,+16.3]  migrations 13 decisions 48
+
+B2. as B, with speeds from a recorded progress clock
+    3 gap +0.2% (p90 +0.3%)   vs best homogeneous: wins 55.0%, median +1.6% [-6.4,+12.8]   vs oracle static +15.8%
+    4 gap +0.1% (p90 +0.2%)   vs best homogeneous: wins 66.8%, median +3.9% [-4.7,+14.1]   vs oracle static +6.8%
+    6 gap +0.1% (p90 +0.2%)   vs best homogeneous: wins 78.8%, median +6.2% [-2.0,+15.3]   vs oracle static +3.8%
+    8 gap +0.1% (p90 +0.2%)   vs best homogeneous: wins 82.5%, median +8.5% [-1.0,+18.0]   vs oracle static +2.6%
+
+C. robustness of LAM+ (6 tasks): true Arm cycles scaled, policy not told
+  x0.75: gap median +1.1%  p90 +1.9%
+  x0.90: gap median +1.0%  p90 +1.5%
+  x1.00: gap median +1.0%  p90 +1.6%
+  x1.10: gap median +0.9%  p90 +1.5%
+  x1.25: gap median +0.9%  p90 +1.4%
+  10% noise on every speed measurement: gap median +3.0%
+
+D. quantum sweep, LAM+ (6 tasks), decision cost charged: fixed vs adaptive run length
+      50k cycles (0.33 ms): fixed gap +5.2% (424 decisions)   adaptive gap +1.0% (57 decisions, 10 migrations)
+     100k cycles (0.67 ms): fixed gap +3.1% (217 decisions)   adaptive gap +1.0% (36 decisions, 10 migrations)
+     200k cycles (1.33 ms): fixed gap +2.6% (110 decisions)   adaptive gap +1.4% (26 decisions, 10 migrations)
+     500k cycles (3.33 ms): fixed gap +3.9% (46 decisions)   adaptive gap +3.0% (19 decisions, 10 migrations)
+    1000k cycles (6.67 ms): fixed gap +7.0% (25 decisions)   adaptive gap +6.2% (19 decisions, 9 migrations)

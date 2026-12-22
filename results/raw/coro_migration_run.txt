@@ -1,0 +1,43 @@
+
+[M33] single ISA
+  queens  0x00000028 migrations=0 fixups=0 maxdepth=9 arena=640B OK
+  qsort   0x9af9afbf migrations=0 fixups=0 maxdepth=7 arena=544B OK
+  fft-f32 0x890d5a9b migrations=0 fixups=0 maxdepth=10 arena=640B OK
+  expr    0x924df32c migrations=0 fixups=0 maxdepth=31 arena=1744B OK
+  sha256  0xb5ffc4ca migrations=0 fixups=0 maxdepth=2 arena=152B OK
+  pipeline0xfa61f799 migrations=0 fixups=0 maxdepth=2 arena=144B OK
+
+[M33] single ISA (RISC-V)
+  queens  0x00000028 migrations=0 fixups=1 maxdepth=9 arena=640B OK
+  qsort   0x9af9afbf migrations=0 fixups=1 maxdepth=7 arena=544B OK
+  fft-f32 0x890d5a9b migrations=0 fixups=1 maxdepth=10 arena=640B OK
+  expr    0x924df32c migrations=0 fixups=1 maxdepth=31 arena=1744B OK
+  sha256  0xb5ffc4ca migrations=0 fixups=1 maxdepth=2 arena=152B OK
+  pipeline0xfa61f799 migrations=0 fixups=1 maxdepth=2 arena=144B OK
+
+[M33] migrate at EVERY suspension
+  queens  0x00000028 migrations=1655 fixups=1306 maxdepth=9 arena=640B OK
+  qsort   0x9af9afbf migrations=623 fixups=455 maxdepth=7 arena=544B OK
+  fft-f32 0x890d5a9b migrations=1532 fixups=1021 maxdepth=10 arena=640B OK
+  expr    0x924df32c migrations=9000 fixups=6241 maxdepth=31 arena=1744B OK
+  sha256  0xb5ffc4ca migrations=66 fixups=65 maxdepth=2 arena=152B OK
+  pipeline0xfa61f799 migrations=26 fixups=26 maxdepth=2 arena=144B OK
+
+[M33] random migration
+  queens  0x00000028 migrations=214 fixups=343 maxdepth=9 arena=640B OK
+  qsort   0x9af9afbf migrations=84 fixups=119 maxdepth=7 arena=544B OK
+  fft-f32 0x890d5a9b migrations=201 fixups=338 maxdepth=10 arena=640B OK
+  expr    0x924df32c migrations=1174 fixups=2317 maxdepth=31 arena=1744B OK
+  sha256  0xb5ffc4ca migrations=11 fixups=12 maxdepth=2 arena=152B OK
+  pipeline0xfa61f799 migrations=3 fixups=4 maxdepth=2 arena=144B OK
+
+[M33] LAM+ scheduler, both cores
+  queens  0x00000028 migrations=1 learned ticks/point x16 arm=4946 rv=5773 OK
+  qsort   0x9af9afbf migrations=2 learned ticks/point x16 arm=20425 rv=29504 OK
+  fft-f32 0x890d5a9b migrations=2 learned ticks/point x16 arm=7494 rv=123472 OK
+  expr    0x924df32c migrations=3 learned ticks/point x16 arm=18247 rv=19402 OK
+  sha256  0xb5ffc4ca migrations=2 learned ticks/point x16 arm=94086 rv=165192 OK
+  pipeline0xfa61f799 migrations=2 learned ticks/point x16 arm=465660 rv=3272048 OK
+  decisions=204
+
+[M33] total migrations 14601  COROUTINE MIGRATION: ALL MATCH HOST REFERENCE
