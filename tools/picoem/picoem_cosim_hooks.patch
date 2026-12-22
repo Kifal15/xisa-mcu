@@ -1,0 +1,92 @@
+--- a/src/core/decode.rs	2026-12-22 12:57:08.543757806 +0700
++++ b/src/core/decode.rs	2026-12-22 12:43:09.014133049 +0700
+@@ -259,7 +259,9 @@
+         // The M33 prefetch buffer absorbs bank 2/6 penalty on sequential
+         // fetches. Read BEFORE the cache lookup (which may call
+         // populate_decode_cache).
+-        let last = bus.last_fetch_addr();
++        // [xisa patch] Kept per core: the copy on the bus is shared, so with two
++        // cores running each saw the other's fetches as non-sequential.
++        let last = self.last_fetch;
+         let is_sequential = pc == last.wrapping_add(2) || pc == last.wrapping_add(4);
+ 
+         // Cache lookup — by-value (`DecodedOp: Copy`), so no borrow on
+@@ -288,7 +290,8 @@
+         // check. For wide instructions the second halfword is at pc+2,
+         // so the next sequential PC is pc+4 (checked via wrapping_add(2)
+         // on the stored value pc+2).
+-        bus.set_last_fetch_addr(if is_wide { pc.wrapping_add(2) } else { pc });
++        self.last_fetch = if is_wide { pc.wrapping_add(2) } else { pc };
++        bus.set_last_fetch_addr(self.last_fetch);
+ 
+         // IT block state — identical to pre-cache behaviour.
+         let in_it = self.it_state & 0xF != 0;
+--- a/src/core/mod.rs	2026-12-22 12:57:08.546052574 +0700
++++ b/src/core/mod.rs	2026-12-22 12:43:09.014813092 +0700
+@@ -215,6 +215,16 @@
+     pub sio_accesses: u64,
+     pub peripheral_accesses: u64,
+     pub ppb_accesses: u64,
++    /// [xisa patch] SRAM data addresses touched by the current instruction.
++    pub xlog: [u32; 16],
++    pub xlog_n: usize,
++}
++
++impl CortexM33 {
++    /// [xisa patch] Delay this core by `n` cycles (bank-conflict stall).
++    pub fn add_stall(&mut self, n: u64) {
++        self.cycles += n;
++    }
+ }
+ 
+ impl CoreCounters {
+@@ -226,6 +236,10 @@
+         let region = addr >> 28;
+         match region {
+             0x2 => {
++                if self.xlog_n < 16 {
++                    self.xlog[self.xlog_n] = addr;
++                    self.xlog_n += 1;
++                }
+                 if is_write {
+                     self.sram_writes += 1
+                 } else {
+@@ -304,6 +318,8 @@
+     /// writes do NOT invalidate the local monitor (per ARM semantics).
+     /// Phase 0b.2 of the Threaded Dual-Core Emulation plan.
+     pub(crate) did_write_this_quantum: bool,
++    /// [xisa patch] Address of this core's last instruction fetch.
++    pub(crate) last_fetch: u32,
+     /// Per-core SIO state — DIV and INTERP register files. Phase 3
+     /// Stage 3 (LLD V7 §6): moved off `Sio` because each core sees
+     /// its own divider and interpolator state. DIV/INTERP MMIO
+@@ -387,6 +403,7 @@
+             ppb: Ppb::default(),
+             exclusive_address: None,
+             did_write_this_quantum: false,
++            last_fetch: 0,
+             sio_local: PerCoreSio::default(),
+             decode_cache,
+             counters: CoreCounters::default(),
+--- a/src/lib.rs	2026-12-22 12:57:08.550222124 +0700
++++ b/src/lib.rs	2026-12-22 12:32:49.727817137 +0700
+@@ -689,6 +689,19 @@
+         Ok(self.step_serial())
+     }
+ 
++    /// [xisa patch] Advance both Arm cores by one cycle and nothing else: no
++    /// peripherals, GPIO or SysTick. For co-simulation of SRAM-only firmware.
++    pub fn step_cores(&mut self) {
++        let target = self.clock.cycles + 1;
++        self.bus.master_cycle = self.clock.cycles;
++        if let Cores::Arm(cs) = &mut self.cores
++            && cs.iter().any(|c| c.cycles < target && !c.is_halted())
++        {
++            step_pair_arm(cs, &mut self.bus, target);
++        }
++        self.clock.advance(1);
++    }
++
+     /// Serial-mode single-quantum step. Shared by [`Self::step`] and
+     /// [`Self::run_quantum`] on the Serial path.
+     fn step_serial(&mut self) -> u64 {
