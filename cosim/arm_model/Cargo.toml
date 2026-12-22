@@ -1,0 +1,13 @@
+[package]
+name = "xcosim_arm"
+version = "0.1.0"
+edition = "2021"
+description = "C interface to the picoem Cortex-M33 model for lock-step co-simulation"
+[lib]
+crate-type = ["staticlib"]
+[dependencies]
+# rp2350-emu 0.2.6 with the patches in tools/picoem (see tools/picoem/setup.sh)
+rp2350-emu = { path = "../../tools/picoem/rp2350-emu-patched" }
+[profile.release]
+lto = true
+panic = "abort"
