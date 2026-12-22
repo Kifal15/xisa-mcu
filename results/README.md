@@ -10,7 +10,8 @@ much they can be trusted.
 |---|---|---|
 | Hazard3 (RISC-V) | Official Hazard3 RTL ([Wren6991/Hazard3](https://github.com/Wren6991/Hazard3) @ `8af9929`), RP2350 configuration (`tools/hazard3/config_rp2350.vh`), Verilator 5.020 | **Cycle-exact** for the core. Zero-wait-state SRAM, the same as RP2350 SRAM execution. |
 | Cortex-M33 (Arm) | picoem `rp2350-emu` 0.2.6 plus our patch (`tools/picoem/`) | **Instruction-level timing model.** The authors calibrated it on silicon. It is *not* cycle-exact (see the validation section). |
-| Both, run together | Renode 1.15.3, custom RP2350-like mixed-ISA platform (`sim/`) | **Functional only.** Used to check correctness of cross-ISA execution and migration. |
+| Both, run together (functional) | Renode 1.15.3, custom RP2350-like mixed-ISA platform (`sim/`) | **Functional only.** Used to check correctness of cross-ISA execution and migration. |
+| Any two, run together (timed) | `cosim/`: the RTL and the M33 model above in lock step over one SRAM | Each core as in its own row. SRAM bank conflicts are modelled with `--banks`; flash, caches, DMA and boot are not. |
 
 Toolchain: GCC 13.2 for both ISAs (`riscv64-unknown-elf-gcc` with picolibc,
 `arm-none-eabi-gcc` with newlib-nano). Flags are `-O2`, or the Hazard3 README
@@ -20,10 +21,11 @@ Zcmp are left out because GCC 13 does not support them. The Arm target is
 
 ## 1. Validating the simulators
 
-**Hazard3 RTL against the published silicon figure.** CoreMark built with the
+**Hazard3 RTL against the Hazard3 project's own figure.** CoreMark built with the
 exact flags from the Hazard3 README (GCC 15.2) scores **4.175 CoreMark/MHz**.
-The published RP2350 figure is **4.15 CoreMark/MHz**, so the difference is
-+0.6% (`raw/calibration_hazard3.txt`).
+The project publishes **4.15 CoreMark/MHz** for the RP2350 configuration, so the
+difference is +0.6% (`raw/calibration_hazard3.txt`). This shows that the RTL is
+set up correctly; it is not a silicon measurement.
 
 **picoem timing model against the Hazard3 RTL.** We ran the same RV32IMAC
 binaries on picoem's Hazard3 model and on the RTL. picoem *underestimates*
@@ -32,16 +34,28 @@ case is 39.3% (`embench_cycles.csv`, column `picoem_rv_error_pct`). The M33
 model was built with the same method, so its numbers should be taken to carry
 an uncertainty of roughly ±15–25%.
 
-**M33 model against independent silicon reports.** The model gives 2.5–2.95
-CoreMark/MHz depending on GCC flags. Published silicon measurements of the
-RP2350 Arm cores with GCC fall between 2.5 and 2.9. Arm's own 4.02 figure uses
-armclang and is not directly comparable.
+**Both models against silicon at plain `-O3`.** The [Stm32World measurements](https://stm32world.com/wiki/Comparing_STM32_and_RP2350_Performance)
+report 2.53 CoreMark/MHz (M33) and 2.94 (Hazard3), running from cached flash with
+GCC 15.2 / 16.1. Here the M33 model scores 2.50 (GCC 14.2) and 2.60 (GCC 13.2);
+the RTL scores 3.26 (GCC 15.2) and 3.00 (GCC 13.2). The M33 model's
+floating-point timing has not been validated separately.
+
+**Co-simulator against the separate runs.** With ideal memory, each of the six
+coroutine tasks alone on each core takes the same number of cycles in the
+co-simulator as in the standalone runs to within 1.6%
+(`raw/cosim/fine_short.txt` against `raw/coro_cycles.txt`; the code is placed at
+different addresses).
 
 **Bugs found along the way:**
 - picoem 0.2.6 treated every cp11 encoding as UNDEFINED. FPv5-SP-D16 does
   implement the 64-bit register transfers (VLDR/VSTR.64, VLDM/VSTM .64,
   VMOV Dm<->Rt,Rt2), and GCC emits them for doubles. Fixed in
   `tools/picoem/picoem_dp_transfers.patch`.
+- picoem 0.2.6 keeps the address of the last instruction fetch in one place for
+  both Arm cores. With two cores running, each made the other's fetches look
+  non-sequential, which slowed Arm tasks by 6 to 14% even with bank conflicts
+  switched off. It would have favoured the mixed pair. The address is now kept per core
+  (`tools/picoem/picoem_cosim_hooks.patch`). Single-core results are unaffected.
 - Renode 1.15.3 emulates the Zbb `rol` instruction incorrectly. Results
   differed from both the Hazard3 RTL and the host reference. The Renode build
   therefore uses plain RV32IMAC.
@@ -88,35 +102,164 @@ No data is copied during a migration. Task state stays in shared SRAM at the
 same physical address for both ISAs. A task step costs between about 8,000
 and 430,000 cycles, so one migration adds less than 1% overhead.
 
-## 5. Scheduling study (trace-driven, measured costs)
+## 5. Coroutine migration (`coro/`, `cosim/`)
 
-`analysis/sched_sim.py` runs two cores concurrently with step-granular
-migration, using the measured per-step costs (Hazard3 from RTL, M33 from the
-model) plus the measured migration cost.
+Six coroutine tasks (recursive, looping, float and integer) run on one Arm and one
+RISC-V core and move between them.
 
-| Policy | Makespan (Mcycles) | Compared with best static assignment |
+**Correctness.** All results match a native host build bit for bit, up to 31 frames
+deep:
+
+| run | migrations | log |
 |---|---|---|
-| Arm only | 5.38 | -60.8% |
-| best static assignment (no migration) | 3.35 | 0 |
-| naive phase affinity | 5.38 | -60.8% |
-| online earliest-finish-time with migration | 3.03 | **+9.4%** |
-| offline optimised migration plan | 3.03 | **+9.4%** |
-| lower bound (divisible load) | 2.76 | +17.4% |
+| Renode, functional | 14,601 | `raw/coro_migration_run.txt` |
+| co-simulation, ideal memory | 50,173 | `raw/cosim/fine_ideal.txt` |
+| co-simulation, bank conflicts | 50,174 | `raw/cosim/fine_banks.txt` |
 
-**Sensitivity analysis:** the M33 costs were scaled by ±25% to cover the timing
-model's error band. The offline plan still beats the best static assignment at
-every scale, by **4.3% to 15.3%**. The online heuristic is *not* robust: it
-ranges from -15% to +17%. An online policy that holds up under that error is
-left for future work.
+Negative control (`coro/ablation_separate_ir.sh`): with separate front-end runs per
+ISA, 8 of 9 frame layouts differ and the run crashes when a foreign frame is resumed.
 
-## Limitations (to state in the paper)
+**Cost.** The code involved, measured on each core alone (`raw/coro_cycles.txt`), and
+the end-to-end latency measured in the co-simulator from the decision to migrate on
+one core to a repaired frame on the other, average [min, max]:
 
-1. The M33 timing comes from a model. The Hazard3 timing is exact for the core,
-   but the bus model is idealised: no contention between the two cores and no
-   flash/XIP effects.
-2. The two cores have never run together on silicon. RP2350 mixed-architecture
-   mode (datasheet §3.9) is supported but unvalidated here.
-3. Migration happens only at programmer-defined safe points, and tasks keep
-   ISA-neutral state in shared memory. Automatic stack transformation is
-   future work.
-4. Energy has not been evaluated.
+| cycles | Arm to RISC-V | RISC-V to Arm |
+|---|---|---|
+| release + acquire + repair innermost frame | 17 + 31 + 23 = 71 | 47 + 26 + 43 = 116 |
+| end to end, ideal memory | **82** [74, 90] | **108** [100, 118] |
+| end to end, bank conflicts | **84** [75, 93] | **109** [101, 120] |
+
+The two need not add up: part of the release overlaps with the other core's acquire,
+and the receiving core polls for work. The latency does not depend on call depth.
+
+**Coroutines themselves are not free.** Slowdown of the coroutine version against
+plain functions, without migration:
+
+| task | Hazard3 | Cortex-M33 |
+|---|---|---|
+| queens (recursive) | 3.35x | 4.79x |
+| expr (recursive descent) | 5.19x | 8.52x |
+| fft (recursive, float) | 1.05x | 2.47x |
+| qsort (recursive) | 1.28x | 1.32x |
+| sha256 (loop) | 1.02x | 1.01x |
+| pipeline (loop, mixed) | 1.01x | 1.04x |
+
+Recursion with a few instructions per call should therefore stay as ordinary
+functions. The scheduling experiments below do that: only the outer recursion levels
+are coroutines (`-DXC_COARSE`).
+
+## 6. Which core pair, in theory? (`analysis/config_study.py`)
+
+All three RP2350 configurations get optimal preemptive schedules with migration, and
+no overhead is charged. 2,000 random Embench workloads per row; the baseline is the
+better uniform pair for each workload.
+
+| tasks | mixed pair wins | median | p10 to p90 |
+|---|---|---|---|
+| 3 | 56% | +1.7% | -6.9% to +12.9% |
+| 4 | 67% | +3.3% | -5.1% to +12.6% |
+| 6 | 79% | +6.4% | -2.5% to +15.7% |
+| 8 | 86% | +8.9% | -0.7% to +17.4% |
+
+Six tasks by number of floating-point tasks (0 to 6): median -1.8, +6.4, +9.7,
++9.0, +4.9, -0.6, -5.4%. The result is sensitive to the M33 model: scaling its
+cycles by 0.75 or 1.25 turns the six-task median slightly negative.
+
+## 7. Which core pair, run for real in the co-simulator? (`cosim/`)
+
+`cosim_table.txt`, from the logs in `raw/cosim/` with `analysis/cosim_table.py`.
+
+- 26 random workloads built from the six tasks, fixed seed, all of them reported.
+  SRAM bank conflicts are on for every pair.
+- The **mixed pair** runs migratable coroutines and pays for everything: safe points,
+  scheduling decisions, migrations.
+- An **identical pair** runs the same tasks as ordinary functions with no runtime, on
+  the best static assignment, chosen with perfect knowledge of the task times.
+- "Ideal" additionally gives the identical pair free preemption and migration.
+- Baseline is the better identical pair for each workload. Two Hazard3 cores were not
+  simulated where even their ideal time was over 1.5 times that of two M33 cores.
+
+Median speed-up of the mixed pair with the progress-clock scheduler [min, max]:
+
+| workloads | over best static placement on the mixed pair | over the better identical pair | over the better identical pair, ideal | median gap to the bound |
+|---|---|---|---|---|
+| all six tasks (10) | +4.1% [-2.1, +11.7] | +1.4% [-3.8, +7.1] | +0.6% [-6.3, +3.4] | 0.1% |
+| any three tasks (10) | +16.1% [-1.2, +34.1] | +12.2% [-19.2, +33.4] | -0.3% [-19.2, +9.7] | 0.4% |
+| four integer tasks (4) | +5.9% [+5.2, +12.4] | +1.0% [-1.5, +5.5] | -2.0% [-3.3, -0.4] | 0.2% |
+| two float tasks (2) | +10.1% [+5.0, +15.2] | -39.4% [-46.9, -31.8] | -39.4% [-46.9, -31.8] | 4.6% |
+
+What this says:
+
+- **The scheduler works.** With integer tasks in the workload it is a median 0.1 to
+  0.4% from the linear-programming bound; the worst of those 24 workloads is 3.8% off.
+- **Migration is worth having on a mixed pair.** It beats the best static placement in
+  8 of 10 six-task and 9 of 10 three-task workloads.
+- **The mixed pair is not a general win.** On these tasks it is close to a tie with two
+  identical cores, and it loses clearly when everything is floating point. The large
+  three-task gains over the identical pair come from balancing: three tasks often do
+  not split evenly over two cores without migration, and an identical pair that could
+  also migrate its tasks would close the gap.
+- The theoretical study in section 6 is more favourable to the mixed pair. Embench
+  programs differ more between the two cores than these tasks do, and it charges no
+  overhead.
+
+The identical pair must not be given the coroutine build. Two identical cores have no
+need for ISA-neutral coroutines, and charging them for it would flatter the mixed pair.
+
+**Memory and quantum.** One workload (`base_*`), finish time of the mixed pair in
+million cycles: 3.17 with ideal memory, 3.21 with bank conflicts and each core's code
+in its own banks, 3.34 with both cores' code in the same banks. With a scheduling
+quantum of 25k, 50k, 100k and 200k cycles it is 3.20, 3.21, 3.21 and 3.32.
+
+## 8. Online scheduler (`coro/xsched.h`, `analysis/online_study.py`)
+
+**Progress clock.** Both images come from one IR module, so the number of safe points
+a task has passed means the same thing on both cores. For each task and core the
+firmware records the time needed to reach 16 evenly spaced safe points and the end.
+From the live counter it then knows the remaining time on either core. At each
+decision it solves the two-core split of the remaining work, runs the task shared
+between the cores first on Arm and last on RISC-V so the parts cannot collide, and
+lets the task run until the plan calls for a change. The recording has to be made
+once per task and assumes that later runs do similar work.
+
+**Planner.** Integer only. Over 10,000 random workloads of 2 to 8 tasks its split
+finishes a mean 0.041% and at most 0.398% after the exact optimum
+(`analysis/check_split.py`). One decision costs an average of 1,190 to 2,030 cycles on
+Hazard3 and 1,400 to 2,340 on the M33 model (`raw/sched_cost.txt`).
+
+**Learning online instead.** The first version learned cycles per safe point by
+running every task on both cores. In the co-simulator its median distance from the
+bound is **19% for six tasks**, 12% for three and 7% for four integer tasks. Real tasks
+do not space their safe points evenly: a long closing loop after the last safe point,
+for example, looks like no work at all.
+
+**Trace-driven study.** 400 random Embench workloads per row, evenly spaced safe
+points, 100k-cycle quantum, migrations and decisions charged. The baseline is the
+better uniform pair with ideal scheduling at no cost (`raw/online_study.txt`):
+
+| tasks | gap, progress clock | gap, learning online | best static placement | clock vs best uniform pair |
+|---|---|---|---|---|
+| 3 | 0.2% | 1.0% | 16.1% | wins 55%, median +1.6% |
+| 4 | 0.1% | 1.0% | 6.9% | wins 67%, median +3.9% |
+| 6 | 0.1% | 1.0% | 4.0% | wins 79%, median +6.2% |
+| 8 | 0.1% | 1.1% | 2.7% | wins 83%, median +8.5% |
+
+The "learning online" column shows how misleading the even-spacing assumption is: 1%
+here against 19% with real tasks. If the remaining number of safe points is unknown as
+well, the scheduler does no better than round-robin (11.4% and 10.9% for six tasks).
+
+## Limitations
+
+1. Nothing has run on silicon. RP2350 mixed-architecture mode (datasheet §3.9) is
+   supported by the chip but not exercised here.
+2. The M33 timing comes from a model. The Hazard3 timing is exact for the core.
+   Bank conflicts are modelled; flash, caches, DMA and other bus masters are not.
+   The alarm that ends a time slice is a device of the co-simulator; on the chip a
+   timer interrupt would do this and cost some cycles.
+3. Migration happens at safe points and coroutine calls/returns. Only code
+   written as coroutines (or as XRT step tasks) can migrate.
+4. The progress clock needs a recording per task. Tasks whose work varies strongly
+   from run to run have not been studied.
+5. The co-simulated workloads use six tasks of our own. Only the theoretical study
+   uses Embench.
+6. Energy has not been evaluated.

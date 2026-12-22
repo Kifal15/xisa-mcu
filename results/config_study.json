@@ -1,0 +1,188 @@
+{
+ "by_size": {
+  "2": {
+   "win_pct": 20.8,
+   "median_gain": 0.0,
+   "p10": -3.8,
+   "p90": 13.9,
+   "vs_arm_arm": 15.3,
+   "vs_rv_rv": 0.0,
+   "migration_vs_static": 0.0,
+   "static_win_pct": 20.8
+  },
+  "3": {
+   "win_pct": 56.3,
+   "median_gain": 1.7,
+   "p10": -6.9,
+   "p90": 12.9,
+   "vs_arm_arm": 11.0,
+   "vs_rv_rv": 3.7,
+   "migration_vs_static": 14.9,
+   "static_win_pct": 13.7
+  },
+  "4": {
+   "win_pct": 66.5,
+   "median_gain": 3.3,
+   "p10": -5.1,
+   "p90": 12.6,
+   "vs_arm_arm": 11.4,
+   "vs_rv_rv": 4.7,
+   "migration_vs_static": 6.9,
+   "static_win_pct": 36.8
+  },
+  "6": {
+   "win_pct": 78.8,
+   "median_gain": 6.4,
+   "p10": -2.5,
+   "p90": 15.7,
+   "vs_arm_arm": 12.2,
+   "vs_rv_rv": 8.9,
+   "migration_vs_static": 4.1,
+   "static_win_pct": 59.7
+  },
+  "8": {
+   "win_pct": 85.9,
+   "median_gain": 8.9,
+   "p10": -0.7,
+   "p90": 17.4,
+   "vs_arm_arm": 12.7,
+   "vs_rv_rv": 11.8,
+   "migration_vs_static": 2.8,
+   "static_win_pct": 75.0
+  }
+ },
+ "by_float": {
+  "0": {
+   "win_pct": 28.8,
+   "median_gain": -1.8,
+   "p10": -6.0,
+   "p90": 3.6,
+   "vs_arm_arm": 13.3,
+   "vs_rv_rv": -1.8,
+   "migration_vs_static": 3.4,
+   "static_win_pct": 11.7
+  },
+  "1": {
+   "win_pct": 81.0,
+   "median_gain": 6.4,
+   "p10": -1.1,
+   "p90": 14.9,
+   "vs_arm_arm": 12.4,
+   "vs_rv_rv": 6.7,
+   "migration_vs_static": 3.7,
+   "static_win_pct": 62.6
+  },
+  "2": {
+   "win_pct": 99.4,
+   "median_gain": 9.7,
+   "p10": 4.1,
+   "p90": 18.9,
+   "vs_arm_arm": 11.1,
+   "vs_rv_rv": 21.6,
+   "migration_vs_static": 4.7,
+   "static_win_pct": 85.5
+  },
+  "3": {
+   "win_pct": 98.0,
+   "median_gain": 9.0,
+   "p10": 3.3,
+   "p90": 17.8,
+   "vs_arm_arm": 9.0,
+   "vs_rv_rv": 54.9,
+   "migration_vs_static": 6.1,
+   "static_win_pct": 72.6
+  },
+  "4": {
+   "win_pct": 84.5,
+   "median_gain": 4.9,
+   "p10": -0.3,
+   "p90": 13.3,
+   "vs_arm_arm": 4.9,
+   "vs_rv_rv": 67.4,
+   "migration_vs_static": 6.8,
+   "static_win_pct": 39.1
+  },
+  "5": {
+   "win_pct": 36.5,
+   "median_gain": -0.6,
+   "p10": -5.3,
+   "p90": 4.1,
+   "vs_arm_arm": -0.6,
+   "vs_rv_rv": 77.6,
+   "migration_vs_static": 4.9,
+   "static_win_pct": 13.4
+  },
+  "6": {
+   "win_pct": 0.0,
+   "median_gain": -5.4,
+   "p10": -12.1,
+   "p90": -4.8,
+   "vs_arm_arm": -5.4,
+   "vs_rv_rv": 93.9,
+   "migration_vs_static": 4.3,
+   "static_win_pct": 0.0
+  }
+ },
+ "sensitivity": {
+  "0.75": {
+   "win_pct": 28.8,
+   "median_gain": -2.9,
+   "p10": -6.2,
+   "p90": 5.6,
+   "vs_arm_arm": -2.9,
+   "vs_rv_rv": 26.7,
+   "migration_vs_static": 4.5,
+   "static_win_pct": 14.6
+  },
+  "0.9": {
+   "win_pct": 91.2,
+   "median_gain": 4.9,
+   "p10": 0.7,
+   "p90": 12.7,
+   "vs_arm_arm": 6.2,
+   "vs_rv_rv": 15.2,
+   "migration_vs_static": 4.2,
+   "static_win_pct": 59.2
+  },
+  "1.0": {
+   "win_pct": 79.4,
+   "median_gain": 6.6,
+   "p10": -2.3,
+   "p90": 15.6,
+   "vs_arm_arm": 12.2,
+   "vs_rv_rv": 9.6,
+   "migration_vs_static": 4.2,
+   "static_win_pct": 59.8
+  },
+  "1.1": {
+   "win_pct": 60.5,
+   "median_gain": 4.8,
+   "p10": -6.3,
+   "p90": 20.1,
+   "vs_arm_arm": 18.1,
+   "vs_rv_rv": 4.9,
+   "migration_vs_static": 4.4,
+   "static_win_pct": 51.0
+  },
+  "1.25": {
+   "win_pct": 48.1,
+   "median_gain": -0.7,
+   "p10": -11.3,
+   "p90": 27.4,
+   "vs_arm_arm": 27.0,
+   "vs_rv_rv": -0.7,
+   "migration_vs_static": 4.5,
+   "static_win_pct": 40.0
+  }
+ },
+ "no_minver": {
+  "win_pct": 68.5,
+  "median_gain": 3.1,
+  "p10": -3.4,
+  "p90": 11.0,
+  "vs_arm_arm": 12.4,
+  "vs_rv_rv": 3.2,
+  "migration_vs_static": 3.8,
+  "static_win_pct": 45.6
+ }
+}
