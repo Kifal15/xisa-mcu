@@ -1,0 +1,79 @@
+Programs alone, ideal memory. Cycles per iteration as ordinary functions; change in time as a migratable
+task (coroutine, safe points, data at fixed addresses, one IR for both ISAs), no migration.
+program          M33   Hazard3  H3/M33 | task on M33  on Hazard3 | safe points per iteration
+mont64         9,312    13,462    1.45 |      +1.4%       +1.0% |            1
+crc32         22,544    23,570    1.05 |      +0.2%       +0.2% |            1
+cubic        402,564   564,847    1.40 |      +0.9%       +1.4% |           17
+edn           23,732    54,604    2.30 |      +2.1%       +1.5% |            1
+huffbench    209,458   269,855    1.29 |      +0.0%       +2.3% |            1
+matmult       34,457    50,987    1.48 |      +0.2%       +0.2% |            1
+minver         1,239     7,584    6.12 |      +4.6%       +0.6% |            1
+nbody      2,992,774 3,573,476    1.19 |      +0.1%       -1.1% |          101
+aes           35,585    44,158    1.24 |      +0.2%       +0.2% |            1
+sha256         5,873     6,408    1.09 |      +0.1%       -0.7% |            1
+nsichneu       2,501     2,424    0.97 |      +3.0%       +4.0% |            1
+picojpeg     558,198   628,345    1.13 |      +1.6%       +1.9% |           58
+qrduino      570,217   624,878    1.10 |      -0.4%       -1.0% |            9
+sglib        100,166   102,642    1.02 |      -0.9%       +0.0% |            1
+slre          29,917    32,903    1.10 |      -0.3%       -0.6% |            1
+st           295,358   359,376    1.22 |      +1.1%       +2.4% |            7
+statemate      1,295     1,151    0.89 |      +4.4%       +5.7% |            1
+ud             2,012     2,122    1.05 |      +2.2%       +2.9% |            1
+wikisort   1,554,117 1,636,816    1.05 |      -1.6%       -0.3% |           18
+median                                 |      +0.2%       +0.6%   largest +4.6% +5.7%
+Correctness runs: 19 programs, 1415 migrations, 1276 suspended states searched for code addresses, all results correct.
+
+Finish times in million cycles, SRAM bank conflicts on. A+A, R+R: ordinary functions, best static assignment.
+R+R "-": not simulated, ideal time over 1.5x that of A+A.
+run          A+A    R+R | static  clock     LP mig |  uniform uniform*  static      LP | no cost | programs
+six00      2.986  3.243 |  3.098  2.988  2.973   3 |    -0.1%   -2.1%   +3.7%   +0.5% |  -1.4% | wikisort statemate mont64 sha256 nsichneu cubic
+six01      3.930  4.569 |  4.134  3.989  3.967   1 |    -1.5%   -4.2%   +3.6%   +0.6% |  -0.7% | ud aes statemate slre st matmult
+six02      2.668      - |  2.864  2.835  2.829   1 |    -5.9%   -6.2%   +1.0%   +0.2% |  -5.3% | matmult mont64 qrduino picojpeg minver slre
+six03      2.268  2.825 |  2.386  2.362  2.329   1 |    -4.0%   -6.9%   +1.0%   +1.4% |  -3.9% | nsichneu sglib st mont64 cubic sha256
+six04      5.318  7.332 |  5.676  5.538  5.536   1 |    -4.0%   -5.4%   +2.5%   +0.0% |  -3.4% | mont64 wikisort statemate nbody picojpeg edn
+six05      4.417  6.120 |  4.811  4.643  4.618   1 |    -4.9%   -5.0%   +3.6%   +0.5% |  -4.4% | cubic slre nbody edn wikisort crc32
+six06      4.329      - |  4.736  4.434  4.448   2 |    -2.4%   -4.1%   +6.8%   -0.3% |  -2.9% | aes st slre statemate minver cubic
+six07      2.815      - |  3.070  3.017  3.008   2 |    -6.7%   -7.0%   +1.7%   +0.3% |  -6.2% | crc32 slre minver matmult cubic aes
+six08      3.383  4.005 |  3.647  3.506  3.491   1 |    -3.5%   -3.9%   +4.0%   +0.4% |  -4.1% | sglib sha256 cubic picojpeg st nsichneu
+six09      3.582  3.750 |  3.616  3.589  3.574   1 |    -0.2%   -2.1%   +0.8%   +0.4% |  -1.9% | ud crc32 sglib st wikisort aes
+six10      4.687  6.090 |  4.848  4.725  4.700   2 |    -0.8%   -6.5%   +2.6%   +0.5% |  -4.3% | mont64 nbody edn sglib qrduino matmult
+six11      5.170      - |  5.303  5.237  5.242   1 |    -1.3%   -6.3%   +1.3%   -0.1% |  -4.6% | nbody huffbench st sglib minver slre
+six12      3.833      - |  4.304  3.986  3.975   1 |    -3.8%   -5.0%   +8.0%   +0.3% |  -3.6% | minver qrduino edn sha256 wikisort aes
+six13      3.557  4.146 |  3.770  3.696  3.679   1 |    -3.8%   -4.4%   +2.0%   +0.4% |  -3.6% | huffbench slre aes sha256 sglib st
+six14      4.965  5.928 |  5.378  5.229  5.178   1 |    -5.0%   -5.5%   +2.8%   +1.0% |  -4.1% | cubic slre huffbench wikisort qrduino st
+six15      4.464      - |  4.876  4.589  4.608   1 |    -2.7%   -5.4%   +6.3%   -0.4% |  -4.3% | nbody sglib minver ud qrduino aes
+six16      3.740      - |  4.037  3.828  3.847   1 |    -2.3%   -4.9%   +5.5%   -0.5% |  -3.7% | cubic crc32 mont64 picojpeg sglib minver
+six17      5.316  6.518 |  5.726  5.618  5.593   1 |    -5.4%   -6.0%   +1.9%   +0.4% |  -3.9% | huffbench slre mont64 statemate nbody cubic
+six18      2.590  2.941 |  2.672  2.675  2.641   1 |    -3.2%   -5.1%   -0.1%   +1.3% |  -3.2% | sha256 aes st slre ud picojpeg
+six19      3.738      - |  4.023  3.946  3.960   1 |    -5.3%   -9.6%   +1.9%   -0.4% |  -7.4% | mont64 cubic ud edn sha256 minver
+three00    1.705  1.706 |  1.737  1.508  1.491   1 |   +13.1%   -1.6%  +15.2%   +1.2% |  +0.1% | crc32 statemate cubic
+three01    1.940      - |  2.569  2.224  2.133   2 |   -12.8%  -12.8%  +15.6%   +4.2% |  -8.0% | mont64 ud minver
+three02    1.454  1.634 |  1.399  1.212  1.191   1 |   +20.0%   -0.4%  +15.4%   +1.8% |  -1.6% | crc32 aes sglib
+three03    2.094      - |  2.251  1.968  1.942   1 |    +6.4%   -5.9%  +14.4%   +1.3% |  -1.4% | edn sglib crc32
+three04    1.710      - |  1.866  1.683  1.641   1 |    +1.6%   -6.7%  +10.9%   +2.6% |  -4.4% | qrduino slre edn
+three05    2.265  3.262 |  2.207  2.115  2.100   1 |    +7.1%   -2.8%   +4.3%   +0.7% |  -5.0% | edn picojpeg qrduino
+three06    1.927  3.220 |  2.064  2.071  2.047   2 |    -6.9%   -7.3%   -0.3%   +1.2% |  -6.8% | edn mont64 slre
+three07    3.045  3.556 |  3.009  3.006  3.006   0 |    +1.3%   +1.3%   +0.1%   +0.0% |  +0.0% | crc32 nbody sha256
+three08    1.887  2.067 |  1.945  1.956  1.880   0 |    -3.5%   -3.5%   -0.6%   +4.1% |  -0.8% | slre huffbench nsichneu
+three09    1.762      - |  1.929  1.718  1.715   1 |    +2.6%   -7.3%  +12.3%   +0.2% |  -3.6% | slre minver crc32
+Speed-up of the scheduled mixed pair (baseline time / its time - 1); LP: its distance from the optimum.
+
+20 workloads of six programs: median [min, max], workloads in which the mixed pair is ahead
+  over best static placement, mixed pair        +2.5% [-0.1%, +8.0%]  19/20
+  over the better identical pair                -3.6% [-6.7%, -0.1%]  0/20
+  over that pair, ideally scheduled             -5.2% [-9.6%, -2.1%]  0/20
+  same, no software cost on either side         -3.9% [-7.4%, -0.7%]  0/20
+  over identical pair, better data placement    -3.6% [-6.7%, -0.5%]  0/20
+  finish time after the LP bound                +0.4% [-0.5%, +1.4%]
+  two Hazard3 cores were the better identical pair in 0 workloads; migrations per run 1 (median)
+  no-cost estimate if every M33 time were wrong by a factor: x0.8 -12.8% (0/20), x0.9 -8.3% (0/20), x1.1 +0.4% (15/20), x1.2 +4.4% (18/20)
+
+10 workloads of three programs: median [min, max], workloads in which the mixed pair is ahead
+  over best static placement, mixed pair       +11.6% [-0.6%, +15.6%]  8/10
+  over the better identical pair                +2.1% [-12.8%, +20.0%]  7/10
+  over that pair, ideally scheduled             -4.7% [-12.8%, +1.3%]  1/10
+  same, no software cost on either side         -2.6% [-8.0%, +0.1%]  1/10
+  over identical pair, better data placement    +1.9% [-13.8%, +19.4%]  6/10
+  finish time after the LP bound                +1.3% [+0.0%, +4.2%]
+  two Hazard3 cores were the better identical pair in 0 workloads; migrations per run 1 (median)
+  no-cost estimate if every M33 time were wrong by a factor: x0.8 -11.6% (0/10), x0.9 -7.3% (0/10), x1.1 +0.1% (6/10), x1.2 +3.8% (6/10)

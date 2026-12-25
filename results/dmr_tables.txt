@@ -1,0 +1,389 @@
+== What differs between the replicas (every call a coroutine, comparison at every safe point)
+build                  pair           task       compared     words  pointers frame headers other code ptr unexplained  result
+frames not cleared     Arm+RISC-V     queens          553     49018     12529          3071              0           0  OK
+frames not cleared     Arm+RISC-V     qsort           209    328476      4128           771              0           0  OK
+frames not cleared     Arm+RISC-V     fft-f32         512    577544     22533          4097              0           0  OK
+frames not cleared     Arm+RISC-V     expr            842    112520     49525         11329              0           0  OK
+frames not cleared     Arm+RISC-V     sha256           66     70968       909           129              0           0  OK
+frames not cleared     Arm+RISC-V     pipeline         26      7912       325            49              0           0  OK
+frames not cleared     Arm+Arm        queens          553     49018     12529          3071              0           0  OK
+frames not cleared     Arm+Arm        qsort           209    328476      4128           771              0           0  OK
+frames not cleared     Arm+Arm        fft-f32         512    577544     22533          4097              0           0  OK
+frames not cleared     Arm+Arm        expr            842    112520     49525         11329              0           0  OK
+frames not cleared     Arm+Arm        sha256           66     70968       909           129              0           0  OK
+frames not cleared     Arm+Arm        pipeline         26      7912       325            49              0           0  OK
+frames not cleared     RISC-V+RISC-V  queens          553     49018     12529          3071              0           0  OK
+frames not cleared     RISC-V+RISC-V  qsort           209    328476      4128           771              0           0  OK
+frames not cleared     RISC-V+RISC-V  fft-f32         512    577544     22533          4097              0           0  OK
+frames not cleared     RISC-V+RISC-V  expr            842    112520     49525         11329              0           0  OK
+frames not cleared     RISC-V+RISC-V  sha256           66     70968       909           129              0           0  OK
+frames not cleared     RISC-V+RISC-V  pipeline         26      7912       325            49              0           0  OK
+frames cleared         Arm+RISC-V     queens          553     49018     12529          3071              0           0  OK
+frames cleared         Arm+RISC-V     qsort           209    328476      4128           771              0           0  OK
+frames cleared         Arm+RISC-V     fft-f32         512    577544     22533          4097              0           0  OK
+frames cleared         Arm+RISC-V     expr            842    112520     49525         11329              0           0  OK
+frames cleared         Arm+RISC-V     sha256           66     70968       909           129              0           0  OK
+frames cleared         Arm+RISC-V     pipeline         26      7912       325            49              0           0  OK
+frames cleared         Arm+Arm        queens          553     49018     12529          3071              0           0  OK
+frames cleared         Arm+Arm        qsort           209    328476      4128           771              0           0  OK
+frames cleared         Arm+Arm        fft-f32         512    577544     22533          4097              0           0  OK
+frames cleared         Arm+Arm        expr            842    112520     49525         11329              0           0  OK
+frames cleared         Arm+Arm        sha256           66     70968       909           129              0           0  OK
+frames cleared         Arm+Arm        pipeline         26      7912       325            49              0           0  OK
+frames cleared         RISC-V+RISC-V  queens          553     49018     12529          3071              0           0  OK
+frames cleared         RISC-V+RISC-V  qsort           209    328476      4128           771              0           0  OK
+frames cleared         RISC-V+RISC-V  fft-f32         512    577544     22533          4097              0           0  OK
+frames cleared         RISC-V+RISC-V  expr            842    112520     49525         11329              0           0  OK
+frames cleared         RISC-V+RISC-V  sha256           66     70968       909           129              0           0  OK
+frames cleared         RISC-V+RISC-V  pipeline         26      7912       325            49              0           0  OK
+final (no audit)       Arm+RISC-V     queens          553     49018         -             -              -           -  OK
+final (no audit)       Arm+RISC-V     qsort           209    328476         -             -              -           -  OK
+final (no audit)       Arm+RISC-V     fft-f32         512    577544         -             -              -           -  OK
+final (no audit)       Arm+RISC-V     expr            842    112520         -             -              -           -  OK
+final (no audit)       Arm+RISC-V     sha256           66     70968         -             -              -           -  OK
+final (no audit)       Arm+RISC-V     pipeline         26      7912         -             -              -           -  OK
+final (no audit)       Arm+Arm        queens          553     49018         -             -              -           -  OK
+final (no audit)       Arm+Arm        qsort           209    328476         -             -              -           -  OK
+final (no audit)       Arm+Arm        fft-f32         512    577544         -             -              -           -  OK
+final (no audit)       Arm+Arm        expr            842    112520         -             -              -           -  OK
+final (no audit)       Arm+Arm        sha256           66     70968         -             -              -           -  OK
+final (no audit)       Arm+Arm        pipeline         26      7912         -             -              -           -  OK
+final (no audit)       RISC-V+RISC-V  queens          553     49018         -             -              -           -  OK
+final (no audit)       RISC-V+RISC-V  qsort           209    328476         -             -              -           -  OK
+final (no audit)       RISC-V+RISC-V  fft-f32         512    577544         -             -              -           -  OK
+final (no audit)       RISC-V+RISC-V  expr            842    112520         -             -              -           -  OK
+final (no audit)       RISC-V+RISC-V  sha256           66     70968         -             -              -           -  OK
+final (no audit)       RISC-V+RISC-V  pipeline         26      7912         -             -              -           -  OK
+
+== E1 fault-free: 216 redundant runs, 3165 comparisons, runs with a false alarm or a wrong result: 0 
+
+Cycles of the unprotected task on one core:
+  queens 22625/26058  qsort 197418/202962  fft-f32 76955/1964375  expr 76019/103243  sha256 270830/275752  pipeline 385169/2562890   (Arm/RISC-V)
+
+Time added by redundancy, in % of the unprotected run time on the slower of the two cores (cycles in brackets per checkpoint).
+waiting: what is left after comparing and saving, i.e. intervals that last as long as the slower core of each interval, barriers, start.
+faster core idle: share of the run that the core with less work spends waiting at the rendezvous.
+pair           task      interval ckpts  words total cyc vs alone  waiting        compare          save  faster core idle
+Arm+RISC-V     queens           1     9     42     46947    80.2%    13.7%   62.2% [ 1801]   4.3% [  123]                9%
+Arm+RISC-V     queens           2     5     38     37338    43.3%     8.7%   32.1% [ 1672]   2.5% [  128]               11%
+Arm+RISC-V     queens           4     3     34     32561    25.0%     6.3%   17.3% [ 1499]   1.4% [  122]               12%
+Arm+RISC-V     queens           8     2     28     30128    15.6%     4.9%    9.8% [ 1271]   1.0% [  126]               12%
+Arm+RISC-V     queens    end only     2     28     30128    15.6%     4.9%    9.8% [ 1271]   1.0% [  126]               12%
+Arm+RISC-V     qsort            1    46   1555    962946   374.4%    11.9%  330.9% [14600]  31.7% [ 1397]                2%
+Arm+RISC-V     qsort            2    24   1553    602320   196.8%     8.3%  171.9% [14541]  16.5% [ 1395]                2%
+Arm+RISC-V     qsort            4    13   1551    422268   108.1%     6.5%   92.6% [14456]   8.9% [ 1393]                3%
+Arm+RISC-V     qsort            8     7   1548    324535    59.9%     5.5%   49.6% [14376]   4.8% [ 1384]                4%
+Arm+RISC-V     qsort     end only     2   1528    242401    19.4%     4.5%   13.6% [13756]   1.3% [ 1359]                5%
+Arm+RISC-V     fft-f32          1    23   1079   2288769    16.5%     2.7%   12.7% [10857]   1.1% [  973]               84%
+Arm+RISC-V     fft-f32          2    12   1077   2153679     9.6%     2.5%    6.6% [10731]   0.6% [  987]               90%
+Arm+RISC-V     fft-f32          4     7   1073   2092326     6.5%     2.4%    3.8% [10599]   0.3% [  979]               92%
+Arm+RISC-V     fft-f32          8     4   1067   2055618     4.6%     2.3%    2.1% [10352]   0.2% [  977]               94%
+Arm+RISC-V     fft-f32   end only     2   1052   2031004     3.4%     2.3%    1.0% [ 9719]   0.1% [  973]               95%
+Arm+RISC-V     expr             1    26     33    156241    51.3%    11.2%   37.6% [ 1494]   2.5% [   99]               20%
+Arm+RISC-V     expr             2    14     33    132837    28.7%     7.2%   20.0% [ 1478]   1.4% [  101]               22%
+Arm+RISC-V     expr             4     8     32    121199    17.4%     5.3%   11.2% [ 1451]   0.8% [  105]               24%
+Arm+RISC-V     expr             8     5     31    115385    11.8%     4.4%    6.9% [ 1415]   0.5% [  110]               25%
+Arm+RISC-V     expr      end only     2     28    109555     6.1%     3.4%    2.5% [ 1268]   0.3% [  133]               26%
+Arm+RISC-V     sha256           1    66   1075   1070152   288.1%    10.4%  254.6% [10637]  23.1% [  964]                2%
+Arm+RISC-V     sha256           2    34   1074    687411   149.3%     6.9%  130.2% [10557]  12.2% [  989]                2%
+Arm+RISC-V     sha256           4    18   1073    496294    80.0%     4.8%   68.7% [10519]   6.5% [  998]                3%
+Arm+RISC-V     sha256           8    10   1071    400713    45.3%     3.9%   37.8% [10429]   3.6% [ 1001]                3%
+Arm+RISC-V     sha256    end only     2   1052    305186    10.7%     2.9%    7.0% [ 9703]   0.7% [  989]                4%
+Arm+RISC-V     pipeline         1    26    304   2730667     6.5%     2.1%    4.1% [ 4026]   0.4% [  382]               81%
+Arm+RISC-V     pipeline         2    14    302   2673609     4.3%     1.9%    2.2% [ 3985]   0.2% [  372]               83%
+Arm+RISC-V     pipeline         4     8    300   2643885     3.2%     1.8%    1.2% [ 3916]   0.1% [  384]               84%
+Arm+RISC-V     pipeline         8     5    297   2624892     2.4%     1.6%    0.7% [ 3817]   0.1% [  383]               84%
+Arm+RISC-V     pipeline  end only     2    284   2603310     1.6%     1.3%    0.3% [ 3425]   0.0% [  364]               85%
+Arm+Arm        queens           1     9     42     43386    91.9%    17.8%   70.5% [ 1772]   3.5% [   87]                4%
+Arm+Arm        queens           2     5     38     34020    50.5%    12.2%   36.3% [ 1639]   2.0% [   91]                3%
+Arm+Arm        queens           4     3     34     29369    29.9%     9.6%   19.3% [ 1454]   1.0% [   77]                3%
+Arm+Arm        queens           8     2     28     27022    19.5%     8.0%   10.8% [ 1216]   0.8% [   87]                3%
+Arm+Arm        queens    end only     2     28     27022    19.5%     8.0%   10.8% [ 1216]   0.8% [   87]                3%
+Arm+Arm        qsort            1    46   1555    913904   371.3%    13.3%  327.2% [13791]  30.8% [ 1298]                1%
+Arm+Arm        qsort            2    24   1553    573081   195.5%     9.5%  170.0% [13731]  16.1% [ 1299]                1%
+Arm+Arm        qsort            4    13   1551    403016   107.8%     7.6%   91.5% [13649]   8.7% [ 1298]                2%
+Arm+Arm        qsort            8     7   1548    310667    60.2%     6.6%   49.0% [13564]   4.6% [ 1280]                2%
+Arm+Arm        qsort     end only     2   1528    233340    20.3%     5.7%   13.3% [12904]   1.3% [ 1269]                3%
+Arm+Arm        fft-f32          1    23   1079    348036   361.3%    20.3%  313.3% [10276]  27.7% [  909]                2%
+Arm+Arm        fft-f32          2    12   1077    219202   190.5%    14.3%  162.0% [10182]  14.3% [  897]                2%
+Arm+Arm        fft-f32          4     7   1073    160684   113.0%    11.8%   93.1% [10031]   8.1% [  876]                2%
+Arm+Arm        fft-f32          8     4   1067    125940    66.9%    10.5%   51.8% [ 9761]   4.7% [  879]                3%
+Arm+Arm        fft-f32   end only     2   1052    102010    35.2%     8.8%   24.1% [ 9082]   2.3% [  876]                3%
+Arm+Arm        expr             1    26     33    125446    66.1%    14.4%   49.5% [ 1437]   2.2% [   63]                3%
+Arm+Arm        expr             2    14     33    103088    36.5%     9.3%   26.0% [ 1405]   1.1% [   60]                2%
+Arm+Arm        expr             4     8     32     91910    21.7%     6.5%   14.6% [ 1376]   0.7% [   62]                1%
+Arm+Arm        expr             8     5     31     86321    14.3%     5.0%    8.9% [ 1343]   0.4% [   64]                1%
+Arm+Arm        expr      end only     2     28     80732     6.9%     3.5%    3.2% [ 1191]   0.2% [   85]                0%
+Arm+Arm        sha256           1    66   1075   1028124   287.5%    15.1%  249.5% [10027]  22.9% [  922]                2%
+Arm+Arm        sha256           2    34   1074    667073   151.4%    11.4%  128.0% [ 9989]  12.0% [  934]                2%
+Arm+Arm        sha256           4    18   1073    485907    83.1%     9.5%   67.5% [ 9944]   6.2% [  914]                3%
+Arm+Arm        sha256           8    10   1071    396097    49.3%     8.7%   37.2% [ 9858]   3.4% [  905]                3%
+Arm+Arm        sha256    end only     2   1052    311238    17.3%     9.8%    6.9% [ 9101]   0.6% [  853]                6%
+Arm+Arm        pipeline         1    26    304    503754    31.1%     3.1%   25.8% [ 3812]   2.2% [  326]                1%
+Arm+Arm        pipeline         2    14    302    449424    16.9%     2.0%   13.7% [ 3767]   1.2% [  336]                0%
+Arm+Arm        pipeline         4     8    300    422225     9.9%     1.5%    7.7% [ 3705]   0.7% [  331]                0%
+Arm+Arm        pipeline         8     5    297    408496     6.3%     1.2%    4.7% [ 3603]   0.4% [  310]                0%
+Arm+Arm        pipeline  end only     2    284    394905     2.7%     0.9%    1.7% [ 3178]   0.2% [  336]                0%
+RISC-V+RISC-V  queens           1     9     42     46858    82.1%    13.1%   63.3% [ 1810]   5.6% [  161]                3%
+RISC-V+RISC-V  queens           2     5     38     37091    44.2%     8.6%   33.0% [ 1696]   2.6% [  135]                2%
+RISC-V+RISC-V  queens           4     3     34     32208    25.2%     5.9%   17.6% [ 1509]   1.7% [  146]                1%
+RISC-V+RISC-V  queens           8     2     28     29637    15.2%     4.3%    9.8% [ 1266]   1.1% [  137]                1%
+RISC-V+RISC-V  queens    end only     2     28     29637    15.2%     4.3%    9.8% [ 1266]   1.1% [  137]                1%
+RISC-V+RISC-V  qsort            1    46   1555    960018   374.0%     9.8%  328.0% [14441]  36.2% [ 1592]                1%
+RISC-V+RISC-V  qsort            2    24   1553    598480   195.5%     6.2%  170.5% [14390]  18.8% [ 1585]                1%
+RISC-V+RISC-V  qsort            4    13   1551    417843   106.3%     4.4%   91.8% [14298]  10.1% [ 1579]                1%
+RISC-V+RISC-V  qsort            8     7   1548    320347    58.2%     3.5%   49.2% [14221]   5.6% [ 1606]                1%
+RISC-V+RISC-V  qsort     end only     2   1528    237988    17.5%     2.6%   13.4% [13605]   1.5% [ 1521]                1%
+RISC-V+RISC-V  fft-f32          1    23   1079   2264634    14.5%     0.7%   12.6% [10798]   1.2% [ 1028]                0%
+RISC-V+RISC-V  fft-f32          2    12   1077   2129031     7.6%     0.5%    6.5% [10685]   0.7% [ 1121]                0%
+RISC-V+RISC-V  fft-f32          4     7   1073   2067786     4.5%     0.4%    3.7% [10536]   0.4% [ 1204]                0%
+RISC-V+RISC-V  fft-f32          8     4   1067   2030597     2.6%     0.3%    2.1% [10288]   0.2% [ 1112]                0%
+RISC-V+RISC-V  fft-f32   end only     2   1052   2005742     1.4%     0.3%    1.0% [ 9658]   0.1% [  985]                0%
+RISC-V+RISC-V  expr             1    26     33    158084    53.2%    11.8%   37.5% [ 1487]   3.9% [  153]                3%
+RISC-V+RISC-V  expr             2    14     33    134029    29.9%     8.0%   19.9% [ 1467]   2.0% [  146]                2%
+RISC-V+RISC-V  expr             4     8     32    121939    18.1%     5.8%   11.2% [ 1442]   1.1% [  147]                1%
+RISC-V+RISC-V  expr             8     5     31    115894    12.3%     4.8%    6.8% [ 1406]   0.7% [  150]                1%
+RISC-V+RISC-V  expr      end only     2     28    109840     6.4%     3.7%    2.5% [ 1273]   0.3% [  137]                0%
+RISC-V+RISC-V  sha256           1    66   1075   1062025   284.0%     8.0%  252.1% [10564]  23.9% [ 1001]                1%
+RISC-V+RISC-V  sha256           2    34   1074    681466   146.4%     4.5%  129.5% [10531]  12.4% [ 1009]                1%
+RISC-V+RISC-V  sha256           4    18   1073    490898    77.5%     2.7%   68.1% [10468]   6.6% [ 1018]                1%
+RISC-V+RISC-V  sha256           8    10   1071    395528    43.0%     1.8%   37.6% [10385]   3.7% [ 1022]                0%
+RISC-V+RISC-V  sha256    end only     2   1052    300169     8.5%     0.8%    7.0% [ 9629]   0.8% [ 1125]                0%
+RISC-V+RISC-V  pipeline         1    26    304   2700774     4.7%     0.5%    4.1% [ 4032]   0.1% [   98]                0%
+RISC-V+RISC-V  pipeline         2    14    302   2647611     2.7%     0.4%    2.2% [ 3988]   0.1% [  198]                0%
+RISC-V+RISC-V  pipeline         4     8    300   2618277     1.5%     0.3%    1.2% [ 3920]  -0.0% [  -28]                0%
+RISC-V+RISC-V  pipeline         8     5    297   2605052     1.0%     0.2%    0.7% [ 3821]   0.0% [  208]                0%
+RISC-V+RISC-V  pipeline  end only     2    284   2585527     0.2%    -0.1%    0.3% [ 3411]   0.0% [  556]                0%
+
+Median over the six tasks
+pair           interval   added  waiting  compare   save
+Arm+RISC-V            1   65.7%   10.8%   49.9%    3.4%
+Arm+RISC-V            2   36.0%    7.1%   26.1%    1.9%
+Arm+RISC-V            4   21.2%    5.1%   14.3%    1.1%
+Arm+RISC-V            8   13.7%    4.1%    8.3%    0.8%
+Arm+RISC-V     end only    8.4%    3.2%    4.7%    0.5%
+Arm+Arm               1  189.7%   14.8%  160.0%   13.2%
+Arm+Arm               2  100.9%   10.5%   82.1%    7.0%
+Arm+Arm               4   56.5%    8.5%   43.4%    3.6%
+Arm+Arm               8   34.4%    7.3%   24.0%    2.1%
+Arm+Arm        end only   18.4%    6.8%    8.8%    0.7%
+RISC-V+RISC-V         1   67.6%    8.9%   50.4%    4.8%
+RISC-V+RISC-V         2   37.0%    5.4%   26.4%    2.3%
+RISC-V+RISC-V         4   21.7%    3.6%   14.4%    1.4%
+RISC-V+RISC-V         8   13.7%    2.6%    8.3%    0.9%
+RISC-V+RISC-V  end only    7.5%    1.7%    4.7%    0.5%
+
+Time from start to released result at interval 4, in cycles and relative to the unprotected task on one Arm core
+  queens    unprotected 22611  Arm+RISC-V 32561  Arm+Arm 29369  RISC-V+RISC-V 32208   relative 1.44 / 1.30 / 1.42
+  qsort     unprotected 193911  Arm+RISC-V 422268  Arm+Arm 403016  RISC-V+RISC-V 417843   relative 2.18 / 2.08 / 2.15
+  fft-f32   unprotected 75446  Arm+RISC-V 2092326  Arm+Arm 160684  RISC-V+RISC-V 2067786   relative 27.73 / 2.13 / 27.41
+  expr      unprotected 75524  Arm+RISC-V 121199  Arm+Arm 91910  RISC-V+RISC-V 121939   relative 1.60 / 1.22 / 1.61
+  sha256    unprotected 265309  Arm+RISC-V 496294  Arm+Arm 485907  RISC-V+RISC-V 490898   relative 1.87 / 1.83 / 1.85
+  pipeline  unprotected 384342  Arm+RISC-V 2643885  Arm+Arm 422225  RISC-V+RISC-V 2618277   relative 6.88 / 1.10 / 6.81
+
+== E2 transient faults: totals
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+redundant, all pairs          14400   4657 ( 32.3%)   7885 ( 54.8%)   1698 ( 11.8%)    157 (  1.1%)      0 (  0.0%)      3 (  0.0%)      0 (  0.0%)          0.000-0.027%
+  Arm+RISC-V                   5400   2021 ( 37.4%)   2580 ( 47.8%)    700 ( 13.0%)     98 (  1.8%)      0 (  0.0%)      1 (  0.0%)      0 (  0.0%)          0.000-0.071%
+  Arm+Arm                      5400   1926 ( 35.7%)   2974 ( 55.1%)    463 (  8.6%)     36 (  0.7%)      0 (  0.0%)      1 (  0.0%)      0 (  0.0%)          0.000-0.071%
+  RISC-V+RISC-V                3600    710 ( 19.7%)   2331 ( 64.8%)    535 ( 14.9%)     23 (  0.6%)      0 (  0.0%)      1 (  0.0%)      0 (  0.0%)          0.000-0.107%
+unprotected, Arm               5400   2628 ( 48.7%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)    364 (  6.7%)    118 (  2.2%)   2290 ( 42.4%)        41.095-43.730%
+unprotected, RISC-V            3600   1261 ( 35.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)    700 ( 19.4%)     23 (  0.6%)   1616 ( 44.9%)        43.270-46.518%
+
+== E2 transient faults, redundant execution
+configuration                        runs          masked       recovered recovered-alone         stopped        disputed            hang    silent wrong, 95% CI
+aa load                              1800             641            1017             132               1               8               1            0.000-0.213%
+aa reg                               1800            1017             472             292               0              19               0            0.000-0.213%
+aa sram                              1800             268            1485              39               0               8               0            0.000-0.213%
+am load                              1800             709             733             303               1              54               0            0.000-0.213%
+am reg                               1800            1076             322             363               2              36               1            0.000-0.213%
+am sram                              1800             236            1525              34               0               5               0            0.000-0.213%
+rr load                              1800             430             867             493               4               6               0            0.000-0.213%
+rr sram                              1800             280            1464              42               0              13               1            0.000-0.213%
+aa all                               5400            1926            2974             463               1              35               1            0.000-0.071%
+am all                               5400            2021            2580             700               3              95               1            0.000-0.071%
+rr all                               3600             710            2331             535               4              19               1            0.000-0.107%
+
+  rollback, Arm+RISC-V: median extra time 22% of a fault-free run (max 233%), median time from fault to detection 5350 cycles
+  rollback, Arm+Arm: median extra time 22% of a fault-free run (max 187%), median time from fault to detection 3797 cycles
+  rollback, RISC-V+RISC-V: median extra time 22% of a fault-free run (max 337%), median time from fault to detection 5447 cycles
+
+== E2 by the place of the flipped memory bit
+configuration                        runs          masked       recovered recovered-alone         stopped        disputed            hang    silent wrong, 95% CI
+aa load -                            1800             641            1017             132               1               8               1            0.000-0.213%
+aa reg -                             1800            1017             472             292               0              19               0            0.000-0.213%
+aa sram arena                         396              80             288              27               0               1               0            0.000-0.961%
+aa sram buf                           906              57             849               0               0               0               0            0.000-0.422%
+aa sram ctx                           498             131             348              12               0               7               0            0.000-0.766%
+am load -                            1800             709             733             303               1              54               0            0.000-0.213%
+am reg -                             1800            1076             322             363               2              36               1            0.000-0.213%
+am sram arena                         392              71             301              19               0               1               0            0.000-0.970%
+am sram buf                           907              51             856               0               0               0               0            0.000-0.422%
+am sram ctx                           501             114             368              15               0               4               0            0.000-0.761%
+rr load -                            1800             430             867             493               4               6               0            0.000-0.213%
+rr sram arena                         401              82             288              29               0               1               1            0.000-0.949%
+rr sram buf                           903              70             833               0               0               0               0            0.000-0.424%
+rr sram ctx                           496             128             343              13               0              12               0            0.000-0.769%
+aa all                               5400            1926            2974             463               1              35               1            0.000-0.071%
+am all                               5400            2021            2580             700               3              95               1            0.000-0.071%
+rr all                               3600             710            2331             535               4              19               1            0.000-0.107%
+
+== E2 larger sample on the pair that simulates fast (other seed)
+configuration                        runs          masked       recovered recovered-alone         stopped        disputed            hang    silent wrong, 95% CI
+aa load                              6000            2136            3388             456               1              13               6            0.000-0.064%
+aa reg                               6000            3390            1475            1059               6              67               3            0.000-0.064%
+aa sram                              6000             961            4916             101               0              22               0            0.000-0.064%
+aa all                              18000            6487            9779            1616               7             102               9            0.000-0.021%
+
+== E2 the same faults in the unprotected task (alone0: Arm, alone1: RISC-V)
+configuration                        runs          masked            hang           crash    silent-wrong    silent wrong, 95% CI
+aa-alone0 load                       1800             520               6             144            1130          60.520-64.982%
+aa-alone0 reg                        1800            1089             109             180             422          21.545-25.457%
+aa-alone0 sram                       1800            1019               3              40             738          38.749-43.289%
+am-alone1 load                       1800             287              16             658             839          44.316-48.920%
+am-alone1 sram                       1800             974               7              42             777          40.895-45.467%
+aa-alone0 all                        5400            2628             118             364            2290          41.095-43.730%
+am-alone1 all                        3600            1261              23             700            1616          43.270-46.518%
+
+== Ablation: no write protection between the cores
+configuration                        runs          masked       recovered recovered-alone         stopped        disputed    both-crashed            hang    silent-wrong    silent wrong, 95% CI
+aa load                              3000            1080            1705             198               1              13               0               3               0            0.000-0.128%
+aa reg                               3000            1774             782             409               7              26               0               0               2            0.018-0.243%
+aa sram                              3000             462            2481              44               0              12               0               0               1            0.006-0.189%
+am load                               600             256             223             101               0              20               0               0               0            0.000-0.636%
+am reg                                600             368             119              99               2              12               0               0               0            0.000-0.636%
+am sram                               600              74             518               6               0               1               1               0               0            0.000-0.636%
+aa all                               9000            3316            4968             651               8              51               0               3               3            0.011-0.098%
+am all                               1800             698             860             206               2              33               1               0               0            0.000-0.213%
+
+== Ablation: frames not cleared at allocation
+configuration                        runs          masked       recovered recovered-alone         stopped        disputed    silent wrong, 95% CI
+aa load                              1800             634            1014             141               0              11            0.000-0.213%
+aa reg                               1800            1014             468             295               2              21            0.000-0.213%
+aa sram                              1800             269            1472              39              12               8            0.000-0.213%
+aa all                               5400            1917            2954             475              14              40            0.000-0.071%
+
+E3: 404 of 700 mutations change the behaviour of the unprotected task on one Arm core: {'CRASH': 194, 'SILENT-WRONG': 163, 'HANG': 47}
+== E3 mutations that change the unprotected Arm task
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+unprotected Arm                 404      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)    194 ( 48.0%)     47 ( 11.6%)    163 ( 40.3%)        35.675-45.200%
+Arm+Arm                         404     10 (  2.5%)      0 (  0.0%)      3 (  0.7%)    207 ( 51.2%)      0 (  0.0%)     37 (  9.2%)    147 ( 36.4%)        31.843-41.185%
+Arm+RISC-V                      404     10 (  2.5%)      0 (  0.0%)    200 ( 49.5%)    194 ( 48.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)          0.000-0.942%
+
+== E3 mutations without effect on the unprotected Arm task
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+unprotected Arm                 296    296 (100.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)          0.000-1.281%
+Arm+Arm                         296    149 ( 50.3%)      0 (  0.0%)      1 (  0.3%)     74 ( 25.0%)      0 (  0.0%)     13 (  4.4%)     59 ( 19.9%)        15.779-24.856%
+Arm+RISC-V                      296    124 ( 41.9%)      0 (  0.0%)     58 ( 19.6%)    113 ( 38.2%)      0 (  0.0%)      1 (  0.3%)      0 (  0.0%)          0.000-1.281%
+
+== E3 mutations that make the unprotected Arm task silently wrong
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+Arm+Arm                         163      2 (  1.2%)      0 (  0.0%)      0 (  0.0%)     17 ( 10.4%)      0 (  0.0%)      1 (  0.6%)    143 ( 87.7%)        81.808-91.915%
+Arm+RISC-V                      163      2 (  1.2%)      0 (  0.0%)      7 (  4.3%)    154 ( 94.5%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)          0.000-2.303%
+
+== E3 one-bit mutation of one executed task instruction in every Arm image
+configuration                        runs          masked recovered-alone         stopped        disputed    both-crashed            hang    silent-wrong    silent wrong, 95% CI
+aa mut                                700             159               4              25               4             252              50             206          26.172-32.910%
+am mut                                700             134             258             303               4               0               1               0            0.000-0.546%
+aa all                                700             159               4              25               4             252              50             206          26.172-32.910%
+am all                                700             134             258             303               4               0               1               0            0.000-0.546%
+
+== E3 by task
+configuration                        runs          masked recovered-alone         stopped        disputed    both-crashed            hang    silent-wrong    silent wrong, 95% CI
+aa mut k0                             100              33               1               4               1              40               2              19          12.515-27.779%
+aa mut k1                             100              25               0               0               0              36              10              29          21.015-38.539%
+aa mut k2                             100              17               1               2               2              36               5              37          28.182-46.780%
+aa mut k3                             100              29               0               4               0              30               8              29          21.015-38.539%
+aa mut k4                             100              16               2               6               0              42               4              30          21.895-39.585%
+aa mut k5                             100              22               0               4               0              29              12              33          24.563-42.695%
+aa mut k6                             100              17               0               5               1              39               9              29          21.015-38.539%
+am mut k0                             100              27              36              37               0               0               0               0            0.000-3.699%
+am mut k1                             100              21              39              40               0               0               0               0            0.000-3.699%
+am mut k2                             100              15              37              48               0               0               0               0            0.000-3.699%
+am mut k3                             100              26              35              38               1               0               0               0            0.000-3.699%
+am mut k4                             100              11              42              44               3               0               0               0            0.000-3.699%
+am mut k5                             100              20              32              47               0               0               1               0            0.000-3.699%
+am mut k6                             100              14              37              49               0               0               0               0            0.000-3.699%
+aa all                                700             159               4              25               4             252              50             206          26.172-32.910%
+am all                                700             134             258             303               4               0               1               0            0.000-0.546%
+
+== E3 second set of mutations, drawn after the last change to the runtime
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+Arm+Arm                         700    158 ( 22.6%)      0 (  0.0%)      1 (  0.1%)    295 ( 42.1%)      0 (  0.0%)     36 (  5.1%)    210 ( 30.0%)        26.722-33.496%
+Arm+RISC-V                      700    130 ( 18.6%)      0 (  0.0%)    274 ( 39.1%)    296 ( 42.3%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)          0.000-0.546%
+
+== E3 the same in the checker (coro/xdmr.h) of every Arm image
+configuration                        runs          masked       recovered recovered-alone         stopped        disputed    both-crashed            hang    silent-wrong    silent wrong, 95% CI
+aa mut                                350              92               4             122              96               2              20              12               2            0.157-2.059%
+am mut                                350             126              12              93             115               4               0               0               0            0.000-1.086%
+aa all                                350              92               4             122              96               2              20              12               2            0.157-2.059%
+am all                                350             126              12              93             115               4               0               0               0            0.000-1.086%
+
+VSEL decoding error in every Arm core: aa,k6,i2,0,SILENT-WRONG
+VSEL decoding error in every Arm core: am,k6,i2,0,STOPPED
+VSEL decoding error in every Arm core: aa-alone0,k6,i1,0,SILENT-WRONG
+== E5 decoder error in every Arm core, runtime included: one bit misread in every instruction of one kind
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+one Arm core, unprotected      3500    530 ( 15.1%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)   1196 ( 34.2%)   1087 ( 31.1%)    687 ( 19.6%)        18.346-20.977%
+Arm+Arm, same code             3500    225 (  6.4%)      7 (  0.2%)     18 (  0.5%)   1764 ( 50.4%)      0 (  0.0%)   1046 ( 29.9%)    440 ( 12.6%)        11.514-13.711%
+Arm+Arm, -O2 and -O1           3500    191 (  5.5%)      5 (  0.1%)    182 (  5.2%)   1738 ( 49.7%)      0 (  0.0%)   1089 ( 31.1%)    295 (  8.4%)          7.553-9.395%
+Arm+Arm, -O2 and -O0           3500    192 (  5.5%)      5 (  0.1%)    343 (  9.8%)   1765 ( 50.4%)      0 (  0.0%)    994 ( 28.4%)    201 (  5.7%)          5.019-6.563%
+Arm+RISC-V                     3500    198 (  5.7%)      8 (  0.2%)   2081 ( 59.5%)   1189 ( 34.0%)      0 (  0.0%)     24 (  0.7%)      0 (  0.0%)          0.000-0.110%
+Arm+RISC-V, half checks        3500    196 (  5.6%)      8 (  0.2%)   2136 ( 61.0%)   1108 ( 31.7%)      0 (  0.0%)     52 (  1.5%)      0 (  0.0%)          0.000-0.110%
+
+==    ... of these, the errors that make one unprotected Arm core silently wrong
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+Arm+Arm, same code              687      3 (  0.4%)      0 (  0.0%)      0 (  0.0%)    251 ( 36.5%)      0 (  0.0%)     19 (  2.8%)    414 ( 60.3%)        56.555-63.855%
+Arm+Arm, -O2 and -O1            687      1 (  0.1%)      0 (  0.0%)     10 (  1.5%)    372 ( 54.1%)      0 (  0.0%)     52 (  7.6%)    252 ( 36.7%)        33.161-40.350%
+Arm+Arm, -O2 and -O0            687      3 (  0.4%)      0 (  0.0%)     15 (  2.2%)    481 ( 70.0%)      0 (  0.0%)     44 (  6.4%)    144 ( 21.0%)        18.083-24.162%
+Arm+RISC-V                      687      3 (  0.4%)      0 (  0.0%)    103 ( 15.0%)    574 ( 83.6%)      0 (  0.0%)      7 (  1.0%)      0 (  0.0%)          0.000-0.556%
+Arm+RISC-V, half checks         687      3 (  0.4%)      0 (  0.0%)    113 ( 16.4%)    547 ( 79.6%)      0 (  0.0%)     24 (  3.5%)      0 (  0.0%)          0.000-0.556%
+
+== E5 decoder error in every Arm core, runtime included: one bit misread in every instruction with one encoding
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+one Arm core, unprotected      3500   1318 ( 37.7%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)   1006 ( 28.7%)    241 (  6.9%)    935 ( 26.7%)        25.275-28.205%
+Arm+Arm, same code             3500    762 ( 21.8%)      0 (  0.0%)     44 (  1.3%)   1463 ( 41.8%)      0 (  0.0%)    267 (  7.6%)    964 ( 27.5%)        26.088-29.047%
+Arm+Arm, -O2 and -O1           3500    645 ( 18.4%)      8 (  0.2%)    875 ( 25.0%)   1597 ( 45.6%)      0 (  0.0%)    135 (  3.9%)    240 (  6.9%)          6.066-7.743%
+Arm+Arm, -O2 and -O0           3500    549 ( 15.7%)      7 (  0.2%)   1220 ( 34.9%)   1615 ( 46.1%)      0 (  0.0%)     52 (  1.5%)     57 (  1.6%)          1.259-2.104%
+Arm+RISC-V                     3500    604 ( 17.3%)      3 (  0.1%)   1341 ( 38.3%)   1542 ( 44.1%)      0 (  0.0%)     10 (  0.3%)      0 (  0.0%)          0.000-0.110%
+
+==    ... of these, the errors that make one unprotected Arm core silently wrong
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+Arm+Arm, same code              935     16 (  1.7%)      0 (  0.0%)      0 (  0.0%)    149 ( 15.9%)      0 (  0.0%)     11 (  1.2%)    759 ( 81.2%)        78.545-83.553%
+Arm+Arm, -O2 and -O1            935     15 (  1.6%)      0 (  0.0%)     29 (  3.1%)    738 ( 78.9%)      0 (  0.0%)      7 (  0.7%)    146 ( 15.6%)        13.429-18.082%
+Arm+Arm, -O2 and -O0            935     12 (  1.3%)      0 (  0.0%)     46 (  4.9%)    825 ( 88.2%)      0 (  0.0%)      9 (  1.0%)     43 (  4.6%)          3.432-6.137%
+Arm+RISC-V                      935     14 (  1.5%)      0 (  0.0%)     53 (  5.7%)    865 ( 92.5%)      0 (  0.0%)      3 (  0.3%)      0 (  0.0%)          0.000-0.409%
+
+== E5 decoder error in every Arm core, runtime included: every instruction of one kind has no effect
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+one Arm core, unprotected       442     53 ( 12.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)    124 ( 28.1%)    126 ( 28.5%)    139 ( 31.4%)        27.295-35.921%
+Arm+Arm, same code              442     16 (  3.6%)      0 (  0.0%)      5 (  1.1%)    188 ( 42.5%)      0 (  0.0%)    140 ( 31.7%)     93 ( 21.0%)        17.498-25.082%
+Arm+Arm, -O2 and -O1            442     13 (  2.9%)      0 (  0.0%)     16 (  3.6%)    229 ( 51.8%)      0 (  0.0%)    129 ( 29.2%)     55 ( 12.4%)         9.686-15.848%
+Arm+Arm, -O2 and -O0            442     15 (  3.4%)      0 (  0.0%)     25 (  5.7%)    257 ( 58.1%)      0 (  0.0%)    116 ( 26.2%)     29 (  6.6%)          4.607-9.264%
+Arm+RISC-V                      442     15 (  3.4%)      0 (  0.0%)    207 ( 46.8%)    215 ( 48.6%)      0 (  0.0%)      5 (  1.1%)      0 (  0.0%)          0.000-0.862%
+Arm+RISC-V, half checks         442     15 (  3.4%)      0 (  0.0%)    218 ( 49.3%)    201 ( 45.5%)      0 (  0.0%)      8 (  1.8%)      0 (  0.0%)          0.000-0.862%
+
+==    ... of these, the errors that make one unprotected Arm core silently wrong
+                               runs       no effect     rolled back  surviving core  stopped safely           crash            hang    silent wrong  silent wrong, 95% CI
+Arm+Arm, same code              139      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)     36 ( 25.9%)      0 (  0.0%)     12 (  8.6%)     91 ( 65.5%)        57.243-72.860%
+Arm+Arm, -O2 and -O1            139      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)     75 ( 54.0%)      0 (  0.0%)     12 (  8.6%)     52 ( 37.4%)        29.806-45.691%
+Arm+Arm, -O2 and -O0            139      0 (  0.0%)      0 (  0.0%)      1 (  0.7%)    101 ( 72.7%)      0 (  0.0%)     11 (  7.9%)     26 ( 18.7%)        13.097-25.997%
+Arm+RISC-V                      139      0 (  0.0%)      0 (  0.0%)      7 (  5.0%)    132 ( 95.0%)      0 (  0.0%)      0 (  0.0%)      0 (  0.0%)          0.000-2.689%
+Arm+RISC-V, half checks         139      0 (  0.0%)      0 (  0.0%)     12 (  8.6%)    125 ( 89.9%)      0 (  0.0%)      2 (  1.4%)      0 (  0.0%)          0.000-2.689%
+
+Time of two Arm cores with differently compiled code at interval 4, relative to one unprotected Arm core (-O2)
+  -O2 and -O1   queens 1.30  qsort 2.26  fft-f32 2.28  expr 1.26  sha256 1.93  pipeline 1.86
+  -O2 and -O0   queens 1.95  qsort 4.07  fft-f32 3.03  expr 2.48  sha256 2.65  pipeline 4.97
+
+== E4 failover: one core stops for good (kill) or takes a fault (trap) at a random time
+failure pair              lost survivor trials correct wrong other  failure to resumed execution, cycles: median / 90% / max
+kill   Arm+Arm            Arm      Arm    120     120     0     0  17406 / 26941 / 29516
+kill   Arm+RISC-V         Arm   RISC-V     66      66     0     0  21337 / 34504 / 57512
+kill   Arm+RISC-V      RISC-V      Arm     54      54     0     0  23935 / 113322 / 190122
+kill   RISC-V+RISC-V   RISC-V   RISC-V    120     120     0     0  22236 / 152736 / 186895
+trap   Arm+Arm            Arm      Arm    120     120     0     0  5532 / 9966 / 16235
+trap   Arm+RISC-V         Arm   RISC-V     66      66     0     0  7922 / 34489 / 57602
+trap   Arm+RISC-V      RISC-V      Arm     54      54     0     0  4947 / 8266 / 14784
+trap   RISC-V+RISC-V   RISC-V   RISC-V    120     120     0     0  6835 / 29222 / 56977
+  outcomes: aa RECOVERED-ALONE 240, am RECOVERED-ALONE 240, rr RECOVERED-ALONE 240
+
