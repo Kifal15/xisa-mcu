@@ -1,0 +1,103 @@
+Output of hw/capture.py for logs from the EMULATOR (hw/test/emu.js), not from a board.
+The emulator has its own timing model of both cores and no SRAM bank conflicts. It shows the format
+to expect; it says nothing about how a real RP2350 behaves.
+
+1_smoke: 1 runs, 0 failed
+2_mixed: 28 runs, 0 failed
+3_arm_arm: 28 runs, 0 failed
+4_riscv_riscv: 6 runs, 0 failed
+
+EMULATOR AGAINST CO-SIMULATION ("diff": emulator / simulation - 1)
+
+Smoke test
+  core0 arm cpuid 0x410fd213 sio 0 ok
+  core1 riscv misa 0x40901105 marchid 0x0000001b mimpid 0x86fc4e3f sio 1 ok
+  message rv->arm avg 10 min 10 max 12 clock-went-back 0 ok
+  message arm->rv avg 11 min 10 max 12 clock-went-back 0 ok
+  alarm arm late min 43 max 46 past 1 cancel 1 ok
+  alarm rv late min 46 max 62 past 1 cancel 1 ok
+  lock count 200000 of 200000 cycles-each 15 ok
+  atomics ldrex+amoadd count 200000 of 200000 cycles-each 6 ok
+
+Migration latency in cycles, both cores live  emulator avg (min-max)   simulated avg (min-max)     diff
+  rv->arm     15911 migrations                    60 (52-69)             91 (82-100)         -34.1%
+  arm->rv     16932 migrations                    60 (52-68)             76 (67-85)         -21.1%
+
+Task times alone, every call a coroutine (fine_banks), cycles
+  task               Arm         sim     diff         RISC-V         sim     diff
+  queens          571540      617554    -7.5%         554519      578173    -4.1%
+  qsort           988839     1008584    -2.0%         965724     1019120    -5.2%
+  fft-f32         189443      203898    -7.1%        3908882     4030938    -3.0%
+  expr            495159      540537    -8.4%         534293      551399    -3.1%
+  sha256         1281777     1332539    -3.8%        1314478     1352988    -2.8%
+  pipeline        384569      383685    +0.2%        2634779     2601222    +1.3%
+
+Task times alone, coarse coroutines, as scheduled (base_q100_am), cycles
+  task               Arm         sim     diff         RISC-V         sim     diff
+  queens          880030      896051    -1.8%        1017072     1052925    -3.4%
+  qsort           945308      955948    -1.1%         967870     1010031    -4.2%
+  fft-f32         679010      719379    -5.6%       19356231    19848365    -2.5%
+  expr            833382      845408    -1.4%        1116633     1208081    -7.6%
+  sha256         1032046     1108397    -6.9%        1058577     1096983    -3.5%
+  pipeline        772006      770422    +0.2%        5271674     5167745    +2.0%
+
+Task times alone, ordinary functions, Arm: queens -4.1%, qsort +0.2%, fft-f32 -3.1%, expr -3.1%, sha256 -7.0%, pipeline -1.9%
+
+Task times alone, ordinary functions, RISC-V: queens -2.1%, qsort -4.2%, fft-f32 -0.9%, expr -1.9%, sha256 -0.5%, pipeline +2.9%
+
+Finish times in million cycles. clock: scheduler with progress clock on the mixed pair; uniform: better identical pair
+  workload      clock     sim     diff  uniform     sim     diff   clock vs uniform: emulator   sim
+  base_q100     2.635   2.700    -2.4%    2.537   2.644    -4.0%                      +3.9%   +2.1%
+  float0        1.268   1.142   +11.0%    0.876   0.951    -7.9%                     +44.7%  +20.1%
+  float1        2.007   2.147    -6.5%    1.127   1.149    -1.9%                     +78.1%  +86.8%
+  int0          2.855   2.956    -3.4%    2.782   2.900    -4.1%                      +2.6%   +1.9%
+  int1          2.071   2.145    -3.5%    2.054   2.109    -2.6%                      +0.8%   +1.7%
+  int2          2.398   2.483    -3.4%    2.637   2.714    -2.9%                      -9.1%   -8.5%
+  int3          3.112   3.228    -3.6%    3.079   3.390    -9.2%                      +1.1%   -4.8%
+  mix0          3.128   3.212    -2.6%    3.018   3.218    -6.2%                      +3.6%   -0.2%
+  mix1          3.516   3.597    -2.2%    3.448   3.507    -1.7%                      +2.0%   +2.6%
+  mix2          3.579   3.675    -2.6%    3.434   3.625    -5.3%                      +4.2%   +1.4%
+  mix3          4.637   4.751    -2.4%    4.383   4.596    -4.6%                      +5.8%   +3.4%
+  mix4          3.390   3.470    -2.3%    3.225   3.317    -2.8%                      +5.1%   +4.6%
+  mix5          3.111   3.177    -2.1%    2.956   3.023    -2.2%                      +5.2%   +5.1%
+  mix6          4.363   4.479    -2.6%    4.155   4.222    -1.6%                      +5.0%   +6.1%
+  mix7          2.429   2.507    -3.1%    2.224   2.284    -2.6%                      +9.2%   +9.8%
+  mix8          4.270   4.388    -2.7%    4.049   4.175    -3.0%                      +5.4%   +5.1%
+  mix9          2.443   2.552    -4.3%    2.333   2.498    -6.6%                      +4.7%   +2.2%
+  three0        2.181   2.239    -2.6%    2.399   2.476    -3.1%                      -9.1%   -9.6%
+  three1        1.733   1.773    -2.3%    2.102   2.251    -6.6%                     -17.6%  -21.2%
+  three2        1.442   1.511    -4.6%    1.579   1.672    -5.6%                      -8.7%   -9.7%
+  three3        1.444   1.513    -4.6%    1.423   1.462    -2.6%                      +1.4%   +3.5%
+  three4        2.004   2.046    -2.1%    1.838   1.901    -3.3%                      +9.0%   +7.7%
+  three5        1.283   1.312    -2.2%    1.195   1.257    -4.9%                      +7.3%   +4.4%
+  three6        2.020   2.102    -3.9%    2.135   2.242    -4.8%                      -5.4%   -6.3%
+  three7        2.237   2.292    -2.4%    2.597   2.802    -7.3%                     -13.9%  -18.2%
+  three8        2.264   2.297    -1.5%    1.685   1.819    -7.3%                     +34.3%  +26.3%
+  three9        2.336   2.433    -4.0%    2.720   2.837    -4.1%                     -14.1%  -14.2%
+  median of 10 workloads, six tasks: clock vs uniform emulator +5.1%, sim +4.0%; clock vs static emulator -3.1%, sim -5.1%
+  median of 10 workloads, three tasks: clock vs uniform emulator -7.0%, sim -7.9%; clock vs static emulator -8.2%, sim -9.1%
+  median of 4 workloads, integer tasks: clock vs uniform emulator +0.9%, sim -1.5%; clock vs static emulator -4.5%, sim -4.0%
+  median of 2 workloads, floating-point tasks: clock vs uniform emulator +61.4%, sim +53.4%; clock vs static emulator -3.1%, sim -7.7%
+  Full table: python analysis/cosim_table.py results/raw/hw   (needs scipy)
+
+Cortex-M33 timing micro-tests, cycles   emulator  expected  source
+  single_adds                                  8         7  chip   <-- differs
+  back_to_back_alu                            15        14  chip   <-- differs
+  nop_chain_8                                 11        11  chip
+  push_2_min_cost                             11        10  chip   <-- differs
+  backward_branch_small                       13        13  chip
+  backward_branch_large                       13        13  chip
+  ldr_ldr_same_bank                           10         9  chip   <-- differs
+  ldr_ldr_diff_bank                           10         9  chip   <-- differs
+  ldm_8_reg                                   17        17  chip
+  ldr_single                                   8         7  chip   <-- differs
+  str_x4_sio                                  11        10  chip   <-- differs
+  loop_aligned                               300       300  datasheet
+  loop_at_2_mod_4                            299       300  datasheet   <-- differs
+  loop_with_mov                              399       300  datasheet   <-- differs
+  add_mla_mov                                  4         4  datasheet
+  vadd_dependent_x16                          31        31  model
+  vadd_interleaved_x16                        16        16  model
+  mla_chain_x8                                15         8  model   <-- differs
+  vmla_same_acc_x8                            22        22  model
+  10 of 19 differ: the timing model of the co-simulator needs a closer look there
