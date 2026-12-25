@@ -1,0 +1,11 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task mont64 arm 1940707 rv 2891242
+task ud arm 1150630 rv 1191690
+task minver arm 647135 rv 3727218
+  results match reference: best static placement
+makespan static 2569440 mask 2
+  results match reference: LAM+ with progress clock
+makespan clock 2223628 migrations 2 decisions 85
+ALL OK, migrations 2
+cosim am: 20137690 cycles, stalls core0 365755, core1 1468125

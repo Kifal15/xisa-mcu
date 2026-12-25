@@ -1,0 +1,11 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task edn arm 1684299 rv 3786805
+task sglib arm 1526396 rv 1606807
+task crc32 arm 563208 rv 618131
+  results match reference: best static placement
+makespan static 2251045 mask 6
+  results match reference: LAM+ with progress clock
+makespan clock 1967729 migrations 1 decisions 12
+ALL OK, migrations 1
+cosim am: 18054871 cycles, stalls core0 817925, core1 2054830

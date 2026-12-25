@@ -1,0 +1,9 @@
+pair-task ud 1763011
+pair-task crc32 473850
+pair-task sglib 2027976
+pair-task st 721207
+pair-task wikisort 1661361
+pair-task aes 780723
+pair-static 3749904 planned 3738791
+PAIR OK
+cosim rr: 11360497 cycles, stalls core0 318732, core1 1263388

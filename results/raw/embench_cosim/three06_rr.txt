@@ -1,0 +1,6 @@
+pair-task edn 1245064
+pair-task mont64 1984062
+pair-task slre 2050028
+pair-static 3220322 planned 3229126
+PAIR OK
+cosim rr: 8533613 cycles, stalls core0 277447, core1 805059

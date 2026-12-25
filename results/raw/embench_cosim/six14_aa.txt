@@ -1,0 +1,9 @@
+pair-task cubic 1616559
+pair-task slre 1959528
+pair-task huffbench 1522667
+pair-task wikisort 1569898
+pair-task qrduino 1733175
+pair-task st 1482488
+pair-static 4965361 planned 4964683
+PAIR OK
+cosim aa: 14891134 cycles, stalls core0 317710, core1 123914

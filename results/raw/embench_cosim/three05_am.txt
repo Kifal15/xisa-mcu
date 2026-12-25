@@ -1,0 +1,11 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task edn arm 1038777 rv 2306593
+task picojpeg arm 1178854 rv 1356101
+task qrduino arm 1743257 rv 1964428
+  results match reference: best static placement
+makespan static 2207087 mask 4
+  results match reference: LAM+ with progress clock
+makespan clock 2115217 migrations 1 decisions 6
+ALL OK, migrations 1
+cosim am: 18188590 cycles, stalls core0 684818, core1 1851482

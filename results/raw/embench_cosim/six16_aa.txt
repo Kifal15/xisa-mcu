@@ -1,0 +1,9 @@
+pair-task cubic 1212398
+pair-task crc32 1233509
+pair-task mont64 1193967
+pair-task picojpeg 571259
+pair-task sglib 1335790
+pair-task minver 1540555
+pair-static 3740305 planned 3639874
+PAIR OK
+cosim aa: 10859924 cycles, stalls core0 241777, core1 180956

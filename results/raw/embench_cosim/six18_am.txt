@@ -1,0 +1,14 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task sha256 arm 1439884 rv 1553547
+task aes arm 672469 rv 862534
+task st arm 300013 rv 375835
+task slre arm 980593 rv 1087230
+task ud arm 532835 rv 544696
+task picojpeg arm 1178330 rv 1353943
+  results match reference: best static placement
+makespan static 2671791 mask 9
+  results match reference: LAM+ with progress clock
+makespan clock 2674574 migrations 1 decisions 32
+ALL OK, migrations 1
+cosim am: 21585150 cycles, stalls core0 681430, core1 950019

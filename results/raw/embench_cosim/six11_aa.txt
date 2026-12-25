@@ -1,0 +1,9 @@
+pair-task nbody 3004982
+pair-task huffbench 1075246
+pair-task st 1187078
+pair-task sglib 1637738
+pair-task minver 1284093
+pair-task slre 1624238
+pair-static 5170152 planned 5170655
+PAIR OK
+cosim aa: 15025813 cycles, stalls core0 385711, core1 158651

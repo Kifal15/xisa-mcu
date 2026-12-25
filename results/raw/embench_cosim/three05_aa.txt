@@ -1,0 +1,6 @@
+pair-task edn 985769
+pair-task picojpeg 1143181
+pair-task qrduino 1735622
+pair-static 2264739 planned 2128950
+PAIR OK
+cosim aa: 6151391 cycles, stalls core0 154260, core1 285735

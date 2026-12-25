@@ -1,0 +1,6 @@
+pair-task slre 1143737
+pair-task minver 1421183
+pair-task crc32 616864
+pair-static 1762068 planned 1760601
+PAIR OK
+cosim aa: 4948811 cycles, stalls core0 145465, core1 70212

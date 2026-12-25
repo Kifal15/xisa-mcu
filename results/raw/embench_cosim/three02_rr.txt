@@ -1,0 +1,6 @@
+pair-task crc32 853951
+pair-task aes 690036
+pair-task sglib 951287
+pair-static 1633549 planned 1543987
+PAIR OK
+cosim rr: 4225866 cycles, stalls core0 157591, core1 469946

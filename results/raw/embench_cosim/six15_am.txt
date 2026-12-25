@@ -1,0 +1,14 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task nbody arm 3014106 rv 3582531
+task sglib arm 613298 rv 648523
+task minver arm 1296355 rv 7552713
+task ud arm 1913368 rv 1948790
+task qrduino arm 580909 rv 647955
+task aes arm 1443190 rv 1793095
+  results match reference: best static placement
+makespan static 4875868 mask 19
+  results match reference: LAM+ with progress clock
+makespan clock 4588993 migrations 1 decisions 9
+ALL OK, migrations 1
+cosim am: 43863011 cycles, stalls core0 1192466, core1 1616349

@@ -1,0 +1,14 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task nsichneu arm 464378 rv 464818
+task sglib arm 308588 rv 323127
+task st arm 601870 rv 752606
+task mont64 arm 1717306 rv 2469735
+task cubic arm 411985 rv 594980
+task sha256 arm 962630 rv 1038542
+  results match reference: best static placement
+makespan static 2385613 mask 51
+  results match reference: LAM+ with progress clock
+makespan clock 2362476 migrations 1 decisions 25
+ALL OK, migrations 1
+cosim am: 19605649 cycles, stalls core0 274778, core1 528463

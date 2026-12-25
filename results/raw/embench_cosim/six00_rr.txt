@@ -1,0 +1,9 @@
+pair-task wikisort 1666506
+pair-task statemate 379646
+pair-task mont64 632477
+pair-task sha256 1563812
+pair-task nsichneu 1098087
+pair-task cubic 1144357
+pair-static 3242926 planned 3254567
+PAIR OK
+cosim rr: 9837430 cycles, stalls core0 295978, core1 1087561

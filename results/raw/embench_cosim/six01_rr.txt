@@ -1,0 +1,9 @@
+pair-task ud 530238
+pair-task aes 1470793
+pair-task statemate 1580763
+pair-task slre 1407006
+pair-task st 1841169
+pair-task matmult 2162795
+pair-static 4569494 planned 4534202
+PAIR OK
+cosim rr: 13720423 cycles, stalls core0 549676, core1 1721011

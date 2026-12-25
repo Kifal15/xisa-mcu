@@ -1,0 +1,9 @@
+pair-task minver 1284022
+pair-task qrduino 1734570
+pair-task edn 1544576
+pair-task sha256 683732
+pair-task wikisort 1568402
+pair-task aes 681224
+pair-static 3832823 planned 3794202
+PAIR OK
+cosim aa: 11371551 cycles, stalls core0 359448, core1 344418

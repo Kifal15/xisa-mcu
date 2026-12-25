@@ -1,0 +1,9 @@
+pair-task mont64 1426169
+pair-task nbody 3562622
+pair-task edn 1981948
+pair-task sglib 1922146
+pair-task qrduino 1261727
+pair-task matmult 1521033
+pair-static 6090258 planned 6131075
+PAIR OK
+cosim rr: 18070461 cycles, stalls core0 536557, core1 1934974

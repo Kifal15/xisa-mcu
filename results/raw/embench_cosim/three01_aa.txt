@@ -1,0 +1,6 @@
+pair-task mont64 1912557
+pair-task ud 1096099
+pair-task minver 602911
+pair-static 1939526 planned 1912557
+PAIR OK
+cosim aa: 5558292 cycles, stalls core0 120213, core1 54841

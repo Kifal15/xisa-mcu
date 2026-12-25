@@ -1,0 +1,9 @@
+pair-task crc32 616503
+pair-task slre 950197
+pair-task minver 382909
+pair-task matmult 811636
+pair-task cubic 1216670
+pair-task aes 1563867
+pair-static 2815093 planned 2780537
+PAIR OK
+cosim aa: 8410249 cycles, stalls core0 330843, core1 196569

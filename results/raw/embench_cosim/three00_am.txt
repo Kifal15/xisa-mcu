@@ -1,0 +1,11 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task crc32 arm 1151131 rv 1285545
+task statemate arm 533527 rv 499816
+task cubic arm 1226619 rv 1740855
+  results match reference: best static placement
+makespan static 1736898 mask 4
+  results match reference: LAM+ with progress clock
+makespan clock 1507903 migrations 1 decisions 47
+ALL OK, migrations 1
+cosim am: 12622947 cycles, stalls core0 303447, core1 1034807

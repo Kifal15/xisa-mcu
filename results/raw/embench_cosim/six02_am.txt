@@ -1,0 +1,14 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task matmult arm 1216066 rv 1820593
+task mont64 arm 892872 rv 1283512
+task qrduino arm 580164 rv 646150
+task picojpeg arm 1177823 rv 1357040
+task minver arm 774062 rv 4510569
+task slre arm 681621 rv 747028
+  results match reference: best static placement
+makespan static 2864009 mask 44
+  results match reference: LAM+ with progress clock
+makespan clock 2834663 migrations 1 decisions 14
+ALL OK, migrations 1
+cosim am: 27191575 cycles, stalls core0 753056, core1 1213469

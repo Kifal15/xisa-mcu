@@ -1,0 +1,6 @@
+pair-task slre 1855385
+pair-task huffbench 430281
+pair-task nsichneu 1343075
+pair-static 1887463 planned 1855385
+PAIR OK
+cosim aa: 5530578 cycles, stalls core0 232554, core1 169137

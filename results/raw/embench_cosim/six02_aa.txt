@@ -1,0 +1,9 @@
+pair-task matmult 1209648
+pair-task mont64 875158
+pair-task qrduino 578417
+pair-task picojpeg 1141497
+pair-task minver 729462
+pair-task slre 673406
+pair-static 2667983 planned 2612516
+PAIR OK
+cosim aa: 7926569 cycles, stalls core0 257091, core1 191881

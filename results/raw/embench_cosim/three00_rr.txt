@@ -1,0 +1,6 @@
+pair-task crc32 1186026
+pair-task statemate 455706
+pair-task cubic 1702073
+pair-static 1705656 planned 1702073
+PAIR OK
+cosim rr: 5058566 cycles, stalls core0 76383, core1 514931

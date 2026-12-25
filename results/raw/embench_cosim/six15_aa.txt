@@ -1,0 +1,9 @@
+pair-task nbody 3005901
+pair-task sglib 613606
+pair-task minver 1214130
+pair-task ud 1811901
+pair-task qrduino 578756
+pair-task aes 1460670
+pair-static 4463613 planned 4464933
+PAIR OK
+cosim aa: 13205074 cycles, stalls core0 427038, core1 179984

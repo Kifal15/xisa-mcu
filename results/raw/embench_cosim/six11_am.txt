@@ -1,0 +1,14 @@
+  results match reference: Arm alone
+  results match reference: progress clock recording
+task nbody arm 3021078 rv 3631170
+task huffbench arm 1076990 rv 1401739
+task st arm 1202164 rv 1499626
+task sglib arm 1630578 rv 1722324
+task minver arm 1364285 rv 7980120
+task slre arm 1634377 rv 1809975
+  results match reference: best static placement
+makespan static 5303153 mask 9
+  results match reference: LAM+ with progress clock
+makespan clock 5236556 migrations 1 decisions 27
+ALL OK, migrations 1
+cosim am: 48914826 cycles, stalls core0 1223691, core1 1476386
