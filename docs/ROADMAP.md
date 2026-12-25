@@ -19,22 +19,30 @@ be useful for real-time and energy-aware scheduling?
   Points, ISPASS 2007) match program points between binaries, and Prodromou, Venkat and
   Tullsen (PMAM 2019) define a cross-ISA progress metric. Here the common clock comes
   for free from the migration mechanism and drives an on-chip scheduler.
+- Emerald (Steensgaard and Jul, SOSP 1995) moved native-code threads between four processor
+  families by numbering corresponding program points and converting state. MigThread and
+  others lift thread state to source level. We need no conversion.
+- Diverse redundancy: Lock-V (Rodrigues et al., IECON 2019) compares chosen outputs of an Arm
+  and a RISC-V core; BASE (Castro et al., 2003) repairs unlike replicas through a hand-written
+  abstraction function. We compare and restore the complete live state directly.
 - Gap: no live cross-ISA migration on a single MCU die with shared SRAM found.
 
 ## Status (Dec 2026)
 M1, M2, M3, M4 and the simulation part of M5 are done; see results/README.md.
 Also done: compiler-derived migration state (coroutines), a co-simulator for any two
 cores with SRAM bank conflicts (`cosim/`), and a scheduler driven by a progress clock
-that both ISAs share, a median 0.1-0.4% from the optimum when integer tasks are present.
+that both ISAs share, within 1% of the optimum in the median.
 
-What we learned: migration itself is nearly free (about 80 to 110 cycles), and it
+What we learned: migration itself is nearly free (76 to 91 cycles), and it
 clearly helps a mixed pair. A mixed pair is not a throughput win over two identical
-cores in general; on our tasks it is about a tie.
+cores: with the corrected Cortex-M33 timing, two M33 cores are usually faster. Its
+strength is diversity. Two cores with different instruction sets and different compiler
+back-ends do not share design errors, and with the common frame format they can compare
+their complete state and take over from each other.
 
 Remaining:
 - hardware validation (M1c/M5b): boot in mixed mode, latency, the same workloads;
 - energy, which may separate the configurations more than time does;
-- Embench programs, not only our six tasks, in the co-simulator;
 - tasks whose work varies between runs, for which a recorded progress clock is only
   an estimate;
 - deadline-driven rather than makespan-driven scheduling.
