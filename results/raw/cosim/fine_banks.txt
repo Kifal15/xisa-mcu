@@ -1,21 +1,22 @@
   results match reference: Arm alone
   results match reference: RISC-V alone
   results match reference: progress clock recording
-task queens   arm 1567066 rv 1096546
-task qsort    arm 1489334 rv 1265118
-task fft-f32  arm 416574 rv 4131677
-task expr     arm 1620913 rv 1129153
-task sha256   arm 1685423 rv 1362096
-task pipeline arm 587105 rv 2596285
+task queens   arm 617554 rv 578173
+task qsort    arm 1008584 rv 1019120
+task fft-f32  arm 203898 rv 4030938
+task expr     arm 540537 rv 551399
+task sha256   arm 1332539 rv 1352988
+task pipeline arm 383685 rv 2601222
   results match reference: ping-pong at every suspension
-latency rv->arm n 15911 avg 109 min 101 max 120
-latency arm->rv n 16932 avg 84 min 75 max 93
+latency rv->arm n 15911 avg 91 min 82 max 100
+latency arm->rv n 16932 avg 76 min 67 max 85
   results match reference: six tasks, random migration
+  results match reference: six tasks, migration out of nested native calls
   results match reference: best static placement
-makespan static 3456009 mask 11
+makespan static 2104117 mask 17
   results match reference: LAM+ learning online
-makespan learn 3556805 migrations 12 decisions 95
+makespan learn 2200789 migrations 11 decisions 59
   results match reference: LAM+ with progress clock
-makespan clock 3181207 migrations 1 decisions 20
-ALL OK, migrations 50174
-cosim am: 75174811 cycles, stalls core0 1651510, core1 4353371
+makespan clock 2028843 migrations 1 decisions 12
+ALL OK, migrations 50782
+cosim am: 72392091 cycles, stalls core0 1945661, core1 4931566

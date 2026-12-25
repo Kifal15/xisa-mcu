@@ -1,9 +1,9 @@
-pair-task queens   937217
-pair-task qsort    458255
-pair-task fft-f32  1169521
-pair-task expr     717567
-pair-task sha256   1050497
-pair-task pipeline 1682726
-pair-static 3077774 planned 3078198
+pair-task queens   899317
+pair-task qsort    376533
+pair-task fft-f32  1112870
+pair-task expr     790497
+pair-task sha256   790729
+pair-task pipeline 1913547
+pair-static 3023139 planned 3026417
 PAIR OK
-cosim aa: 9103837 cycles, stalls core0 42105, core1 42105
+cosim aa: 15026219 cycles, stalls core0 274536, core1 149964

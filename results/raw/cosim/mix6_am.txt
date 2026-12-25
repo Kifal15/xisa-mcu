@@ -1,16 +1,16 @@
   results match reference: Arm alone
   results match reference: progress clock recording
-task queens   arm 1464698 rv 1513791
-task qsort    arm 1565981 rv 1290103
-task fft-f32  arm 1217884 rv 27794171
-task expr     arm 2111957 rv 2415472
-task sha256   arm 1020232 rv 819020
-task pipeline arm 2341974 rv 10400922
+task queens   arm 1320345 rv 1551925
+task qsort    arm 1145189 rv 1209562
+task fft-f32  arm 1221089 rv 33741526
+task expr     arm 1994692 rv 2852651
+task sha256   arm 834137 rv 823294
+task pipeline arm 1922581 rv 12912012
   results match reference: best static placement
-makespan static 5005041 mask 26
+makespan static 4815201 mask 26
   results match reference: LAM+ learning online
-makespan learn 5502694 migrations 13 decisions 170
+makespan learn 4983724 migrations 15 decisions 75
   results match reference: LAM+ with progress clock
-makespan clock 4721035 migrations 1 decisions 29
-ALL OK, migrations 14
-cosim am: 78914400 cycles, stalls core0 1667408, core1 3414723
+makespan clock 4478700 migrations 1 decisions 23
+ALL OK, migrations 16
+cosim am: 84245781 cycles, stalls core0 2111989, core1 6758446
