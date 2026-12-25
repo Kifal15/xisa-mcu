@@ -1,0 +1,9 @@
+pair-task sglib 840985
+pair-task sha256 1476019
+pair-task cubic 1741661
+pair-task picojpeg 1361772
+pair-task st 2206300
+pair-task nsichneu 318348
+pair-static 3997946 planned 3997124
+PAIR OK
+cosim rr: 12073450 cycles, stalls core0 402358, core1 1042461

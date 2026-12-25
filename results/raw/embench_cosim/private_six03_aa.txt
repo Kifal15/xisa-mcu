@@ -1,0 +1,9 @@
+pair-task nsichneu 453655
+pair-task sglib 310864
+pair-task st 593338
+pair-task mont64 1688662
+pair-task cubic 404141
+pair-task sha256 962629
+pair-static 2271054 planned 2270972
+PAIR OK
+cosim aa: 6718927 cycles, stalls core0 134994, core1 27617

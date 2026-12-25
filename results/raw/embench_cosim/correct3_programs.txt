@@ -1,0 +1,6 @@
+qrduino:1
+sglib:4
+slre:12
+st:2
+statemate:80
+ud:40

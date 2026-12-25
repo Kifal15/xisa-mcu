@@ -1,0 +1,9 @@
+pair-task qrduino 570217
+pair-task sglib 400665
+pair-task slre 359003
+pair-task st 590715
+pair-task statemate 103570
+pair-task ud 80480
+pair-static 1053452 planned 1053288
+PAIR OK
+cosim aa: 3197653 cycles, stalls core0 0, core1 0

@@ -1,0 +1,27 @@
+  results match reference: Arm alone
+  results match reference: RISC-V alone
+  results match reference: progress clock recording
+task minver arm 129546 rv 762653
+task nbody arm 2994716 rv 3533858
+task aes arm 214010 rv 265497
+task sha256 arm 94098 rv 101865
+task nsichneu arm 103026 rv 100836
+task picojpeg arm 566958 rv 640549
+  results match reference: ping-pong at every suspension
+states scanned 166 + 161
+scan minver migrations 100 frame bytes 0 code addresses: frame 1 variables 0
+scan nbody migrations 101 frame bytes 0 code addresses: frame 1 variables 0
+scan aes migrations 6 frame bytes 0 code addresses: frame 1 variables 0
+scan sha256 migrations 16 frame bytes 0 code addresses: frame 1 variables 0
+scan nsichneu migrations 40 frame bytes 0 code addresses: frame 1 variables 0
+scan picojpeg migrations 58 frame bytes 0 code addresses: frame 1 variables 2 at 537179620 at 537181704
+latency rv->arm n 160 avg 3318 min 712 max 11912
+latency arm->rv n 161 avg 1658 min 379 max 5695
+  results match reference: six tasks, random migration
+  results match reference: six tasks, migration out of nested native calls
+  results match reference: best static placement
+makespan static 2994825 mask 61
+  results match reference: LAM+ with progress clock
+makespan clock 3001306 migrations 0 decisions 466
+ALL OK, migrations 370
+cosim am: 38116397 cycles, stalls core0 0, core1 0

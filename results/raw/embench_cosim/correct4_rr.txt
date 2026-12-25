@@ -1,0 +1,6 @@
+pair-task wikisort 1675901
+pair-task picojpeg 678577
+pair-task st 368578
+pair-static 1680738 planned 1675901
+PAIR OK
+cosim rr: 4520876 cycles, stalls core0 140550, core1 496356

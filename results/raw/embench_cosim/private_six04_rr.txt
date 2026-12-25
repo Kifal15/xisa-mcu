@@ -1,0 +1,9 @@
+pair-task mont64 2784949
+pair-task wikisort 1663842
+pair-task statemate 1334892
+pair-task nbody 3560370
+pair-task picojpeg 679613
+pair-task edn 4430458
+pair-static 7231927 planned 7238717
+PAIR OK
+cosim rr: 21848204 cycles, stalls core0 607046, core1 2039719

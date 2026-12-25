@@ -1,0 +1,27 @@
+  results match reference: Arm alone
+  results match reference: RISC-V alone
+  results match reference: progress clock recording
+task qrduino arm 577650 rv 643575
+task sglib arm 407758 rv 427361
+task slre arm 370671 rv 412966
+task st arm 599378 rv 750060
+task statemate arm 111495 rv 107766
+task ud arm 86575 rv 90360
+  results match reference: ping-pong at every suspension
+states scanned 85 + 80
+scan qrduino migrations 9 frame bytes 0 code addresses: frame 1 variables 0
+scan sglib migrations 4 frame bytes 0 code addresses: frame 1 variables 0
+scan slre migrations 12 frame bytes 0 code addresses: frame 1 variables 0
+scan st migrations 14 frame bytes 0 code addresses: frame 1 variables 0
+scan statemate migrations 80 frame bytes 0 code addresses: frame 1 variables 0
+scan ud migrations 40 frame bytes 0 code addresses: frame 1 variables 0
+latency rv->arm n 79 avg 6936 min 700 max 41886
+latency arm->rv n 80 avg 3596 min 398 max 20067
+  results match reference: six tasks, random migration
+  results match reference: six tasks, migration out of nested native calls
+  results match reference: best static placement
+makespan static 1133699 mask 37
+  results match reference: LAM+ with progress clock
+makespan clock 1191643 migrations 0 decisions 66
+ALL OK, migrations 182
+cosim am: 18423800 cycles, stalls core0 418198, core1 794759

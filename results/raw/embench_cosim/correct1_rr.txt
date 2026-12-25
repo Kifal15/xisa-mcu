@@ -1,0 +1,9 @@
+pair-task mont64 161567
+pair-task crc32 284623
+pair-task cubic 567665
+pair-task edn 338690
+pair-task huffbench 829161
+pair-task matmult 216227
+pair-static 1203652 planned 1206955
+PAIR OK
+cosim rr: 3821141 cycles, stalls core0 117186, core1 385574

@@ -1,0 +1,9 @@
+pair-task sha256 1444703
+pair-task aes 695409
+pair-task st 296960
+pair-task slre 989125
+pair-task ud 522932
+pair-task picojpeg 1160644
+pair-static 2605423 planned 2605347
+PAIR OK
+cosim aa: 7741178 cycles, stalls core0 324121, core1 124943

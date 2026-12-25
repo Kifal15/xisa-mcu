@@ -1,0 +1,9 @@
+pair-task huffbench 1294998
+pair-task slre 1717275
+pair-task aes 1391415
+pair-task sha256 966603
+pair-task sglib 824003
+pair-task st 889942
+pair-static 3573895 planned 3573820
+PAIR OK
+cosim aa: 10703617 cycles, stalls core0 393449, core1 210550

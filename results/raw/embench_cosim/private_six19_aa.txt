@@ -1,0 +1,9 @@
+pair-task mont64 893777
+pair-task cubic 1615934
+pair-task ud 719020
+pair-task edn 943713
+pair-task sha256 1618921
+pair-task minver 1430766
+pair-static 3765797 planned 3765720
+PAIR OK
+cosim aa: 11009482 cycles, stalls core0 342234, core1 150647

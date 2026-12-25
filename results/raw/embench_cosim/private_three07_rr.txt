@@ -1,0 +1,6 @@
+pair-task crc32 662883
+pair-task nbody 3596734
+pair-task sha256 467204
+pair-static 3554758 planned 3596734
+PAIR OK
+cosim rr: 8300169 cycles, stalls core0 158115, core1 728875

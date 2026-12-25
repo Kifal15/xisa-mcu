@@ -1,0 +1,21 @@
+  results match reference: Arm alone
+  results match reference: RISC-V alone
+  results match reference: progress clock recording
+task wikisort arm 1548943 rv 1678681
+task picojpeg arm 586938 rv 677764
+task st arm 299792 rv 375726
+  results match reference: ping-pong at every suspension
+states scanned 44 + 42
+scan wikisort migrations 18 frame bytes 0 code addresses: frame 1 variables 0
+scan picojpeg migrations 58 frame bytes 0 code addresses: frame 1 variables 2 at 537173292 at 537175376
+scan st migrations 7 frame bytes 0 code addresses: frame 1 variables 0
+latency rv->arm n 41 avg 12493 min 8367 max 15740
+latency arm->rv n 42 avg 6067 min 4091 max 7631
+  results match reference: six tasks, random migration
+  results match reference: six tasks, migration out of nested native calls
+  results match reference: best static placement
+makespan static 1549249 mask 6
+  results match reference: LAM+ with progress clock
+makespan clock 1555772 migrations 0 decisions 198
+ALL OK, migrations 94
+cosim am: 21403366 cycles, stalls core0 420450, core1 1482567

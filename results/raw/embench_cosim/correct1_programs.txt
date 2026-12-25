@@ -1,0 +1,6 @@
+mont64:12
+crc32:12
+cubic:1
+edn:6
+huffbench:3
+matmult:4

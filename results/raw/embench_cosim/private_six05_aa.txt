@@ -1,0 +1,9 @@
+pair-task cubic 404299
+pair-task slre 1316911
+pair-task nbody 3017326
+pair-task edn 2003101
+pair-task wikisort 1583693
+pair-task crc32 524023
+pair-static 4515199 planned 4515116
+PAIR OK
+cosim aa: 13406007 cycles, stalls core0 594572, core1 67334

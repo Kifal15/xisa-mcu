@@ -1,0 +1,6 @@
+minver:100
+nbody:1
+aes:6
+sha256:16
+nsichneu:40
+picojpeg:1

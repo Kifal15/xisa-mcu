@@ -1,0 +1,9 @@
+pair-task minver 126825
+pair-task nbody 3007367
+pair-task aes 230834
+pair-task sha256 96017
+pair-task nsichneu 101205
+pair-task picojpeg 572746
+pair-static 3066946 planned 3007367
+PAIR OK
+cosim aa: 7233085 cycles, stalls core0 139650, core1 93951

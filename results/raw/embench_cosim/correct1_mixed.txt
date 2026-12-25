@@ -1,0 +1,27 @@
+  results match reference: Arm alone
+  results match reference: RISC-V alone
+  results match reference: progress clock recording
+task mont64 arm 113403 rv 163551
+task crc32 arm 274436 rv 308082
+task cubic arm 407923 rv 583548
+task edn arm 153239 rv 345765
+task huffbench arm 646071 rv 856090
+task matmult arm 142149 rv 220620
+  results match reference: ping-pong at every suspension
+states scanned 32 + 28
+scan mont64 migrations 12 frame bytes 0 code addresses: frame 1 variables 0
+scan crc32 migrations 12 frame bytes 0 code addresses: frame 1 variables 0
+scan cubic migrations 17 frame bytes 0 code addresses: frame 1 variables 0
+scan edn migrations 6 frame bytes 0 code addresses: frame 1 variables 0
+scan huffbench migrations 3 frame bytes 0 code addresses: frame 1 variables 0
+scan matmult migrations 4 frame bytes 0 code addresses: frame 1 variables 0
+latency rv->arm n 26 avg 6444 min 400 max 41978
+latency arm->rv n 28 avg 3759 min 237 max 20399
+  results match reference: six tasks, random migration
+  results match reference: six tasks, migration out of nested native calls
+  results match reference: best static placement
+makespan static 1018039 mask 17
+  results match reference: LAM+ with progress clock
+makespan clock 1041251 migrations 2 decisions 45
+ALL OK, migrations 61
+cosim am: 16449590 cycles, stalls core0 401496, core1 796651

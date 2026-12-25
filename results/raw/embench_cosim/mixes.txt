@@ -1,0 +1,30 @@
+six00 wikisort:1 statemate:311 mont64:47 sha256:241 nsichneu:422 cubic:2 rr
+six01 ud:246 aes:32 statemate:1293 slre:42 st:5 matmult:40 rr
+six02 matmult:34 mont64:94 qrduino:1 picojpeg:2 minver:574 slre:22 -
+six03 nsichneu:175 sglib:3 st:2 mont64:181 cubic:1 sha256:159 rr
+six04 mont64:207 wikisort:1 statemate:1087 nbody:1 picojpeg:1 edn:78 rr
+six05 cubic:1 slre:43 nbody:1 edn:76 wikisort:1 crc32:22 rr
+six06 aes:26 st:6 slre:27 statemate:1232 minver:854 cubic:5 -
+six07 crc32:27 slre:31 minver:302 matmult:23 cubic:3 aes:41 -
+six08 sglib:8 sha256:227 cubic:3 picojpeg:2 st:6 nsichneu:124 rr
+six09 ud:818 crc32:20 sglib:19 st:2 wikisort:1 aes:17 rr
+six10 mont64:106 nbody:1 edn:35 sglib:18 qrduino:2 matmult:28 rr
+six11 nbody:1 huffbench:5 st:4 sglib:16 minver:1017 slre:53 -
+six12 minver:1011 qrduino:3 edn:62 sha256:113 wikisort:1 aes:18 -
+six13 huffbench:6 slre:56 aes:36 sha256:160 sglib:8 st:3 rr
+six14 cubic:4 slre:64 huffbench:7 wikisort:1 qrduino:3 st:5 rr
+six15 nbody:1 sglib:6 minver:965 ud:877 qrduino:1 aes:38 -
+six16 cubic:3 crc32:54 mont64:128 picojpeg:1 sglib:13 minver:1213 -
+six17 huffbench:9 slre:46 mont64:201 statemate:1128 nbody:1 cubic:2 rr
+six18 sha256:238 aes:18 st:1 slre:32 ud:244 picojpeg:2 rr
+six19 mont64:96 cubic:4 ud:345 edn:36 sha256:266 minver:1116 -
+three00 crc32:50 statemate:373 cubic:3 rr
+three01 mont64:205 ud:530 minver:477 -
+three02 crc32:36 aes:15 sglib:9 rr
+three03 edn:65 sglib:15 crc32:24 -
+three04 qrduino:2 slre:16 edn:56 -
+three05 edn:40 picojpeg:2 qrduino:3 rr
+three06 edn:22 mont64:144 slre:61 rr
+three07 crc32:28 nbody:1 sha256:72 rr
+three08 slre:60 huffbench:2 nsichneu:531 rr
+three09 slre:37 minver:1121 crc32:27 -

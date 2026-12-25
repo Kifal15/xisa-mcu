@@ -1,0 +1,6 @@
+pair-task edn 1706101
+pair-task sglib 1542613
+pair-task crc32 547107
+pair-static 2089779 planned 2089720
+PAIR OK
+cosim aa: 5911268 cycles, stalls core0 306266, core1 174184
