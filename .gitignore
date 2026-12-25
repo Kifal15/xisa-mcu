@@ -5,5 +5,10 @@ third_party/
 tools/hazard3/Hazard3/
 tools/hazard3/tb-rp2350
 tools/picoem/target/
-tools/picoem/rp2350-emu-patched/
+tools/picoem/rp2350-emu-patched
 tools/picoem/Cargo.lock
+cosim/arm_model/target/
+cosim/arm_model/Cargo.lock
+cosim/xcosim
+__pycache__/
+results/raw/dmr/*.csv
