@@ -2,18 +2,28 @@
  * The Arm core coordinates; the RISC-V core follows XG->phase. */
 #include "../coro/xworker.h"
 #include "xc_ref.h"
+#ifdef XC_EMBENCH                        /* cosim/embench: data reset before every run, the program's own check after it */
+#include "embench/fw_emb.h"
+#else
+#define TASK_INIT() ((void)0)
+#define TASK_RESET(k) ((void)0)
+#define TASK_OK(k) (XCS->t[k].result == xc_ref[k])
+#define TASK_SCAN(k) ((void)0)
+#define TASK_SCAN_REPORT() ((void)0)
+#endif
 #define NOW()   xs_now()
-#define CHAROUT (*(volatile uint32_t *)0x20081ff8u)
-#define DONE    (*(volatile uint32_t *)0x20081ff4u)
+#ifndef XC_PLATFORM
+#include "plat_cosim.h"
+#endif
 extern const char __xc_text_start[], __xc_text_end[]; void xc_fixup(void *f, xc_ctx_t *c);
-enum { PH_IDLE = 0, PH_ALONE, PH_PING, PH_MIX, PH_LAM, PH_STATIC, PH_CURVE, PH_FIFO, PH_STOP = 99 };
+enum { PH_IDLE = 0, PH_ALONE, PH_PING, PH_MIX, PH_LAM, PH_STATIC, PH_CURVE, PH_FIFO, PH_DEEP, PH_STOP = 99 };
 typedef struct { volatile uint32_t phase, ack, k, stamp, tcyc[2][XC_NTASK], lat_sum[2], lat_n[2], lat_min[2], lat_max[2], assign, t_start, t_end[2]; } glob_t;
 #define XG ((glob_t *)(XISA_SHARED_BASE + 0xE00u))
 #define ME XS_SELF
 #define SPAN ((XG->t_end[0] > XG->t_end[1] ? XG->t_end[0] : XG->t_end[1]) - XG->t_start)
 _Static_assert(sizeof(xsched_t) <= 0x600, "scheduler state overlaps test state");
 
-static void spawn(int k, uint32_t owner) { xc_spawn(&XCS->t[k], k, XC_ARENA(k), 0x1000, XC_BUF(k)); XCS->t[k].owner = owner; xisa_fence(); XCS->t[k].state = XC_READY_; }
+static void spawn(int k, uint32_t owner) { TASK_RESET(k); xc_spawn(&XCS->t[k], k, XC_ARENA(k), 0x1000, XC_BUF(k)); XCS->t[k].owner = owner; xisa_fence(); XCS->t[k].state = XC_READY_; }
 static void alone(int k) { while (!xc_acquire(&XCS->t[k], ME)) { } uint32_t a = NOW(); xc_run(&XCS->t[k]); XG->tcyc[ME][k] = NOW() - a; xisa_fence(); XCS->t[k].state = XC_DONE_; }
 
 /* Record the progress clock of task k on this core: time to reach 16 evenly
@@ -40,6 +50,7 @@ static void ping(int k) {
     xc_ctx_t *t = &XCS->t[k]; t->yield = 1;
     for (;;) {
         while (!xc_acquire(t, ME)) if (t->state == XC_DONE_) return;
+        TASK_SCAN(k);
         uint32_t *f = (uint32_t *)t->leaf, lo = (uint32_t)(uintptr_t)__xc_text_start, hi = (uint32_t)(uintptr_t)__xc_text_end;
         if (f[0] - lo >= hi - lo) {
             xc_fixup(f, t);
@@ -51,8 +62,8 @@ static void ping(int k) {
         XG->stamp = NOW(); xc_release(t, ME ^ 1u);
     }
 }
-static void run_random(void) {
-    for (int left = 1; left;) { left = 0; for (int k = 0; k < XC_NTASK; k++) { if (xc_acquire(&XCS->t[k], ME)) xc_slice(&XCS->t[k], ME, 2); if (XCS->t[k].state != XC_DONE_) left = 1; } }
+static void run_random(uint32_t policy) {
+    for (int left = 1; left;) { left = 0; for (int k = 0; k < XC_NTASK; k++) { if (xc_acquire(&XCS->t[k], ME)) xc_slice(&XCS->t[k], ME, policy); if (XCS->t[k].state != XC_DONE_) left = 1; } }
 }
 static void run_fifo(void) {                /* each core takes the next waiting task and keeps it */
     for (;;) { xs_lock(XSS, ME); uint32_t k = XSS->done_mask; if (k < XC_NTASK) XSS->done_mask = k + 1; xs_unlock(XSS, ME);
@@ -65,18 +76,18 @@ static void body(uint32_t ph) {
     else if (ph == PH_CURVE && XG->assign == ME) curve((int)XG->k);
     else if (ph == PH_FIFO) { run_fifo(); XG->t_end[ME] = NOW(); }
     else if (ph == PH_PING) ping((int)XG->k);
-    else if (ph == PH_MIX) run_random();
+    else if (ph == PH_MIX || ph == PH_DEEP) run_random(ph == PH_MIX ? 2 : 3);
     else if (ph == PH_LAM) { xs_worker(); XG->t_end[ME] = NOW(); }
     else if (ph == PH_STATIC) { run_static(); XG->t_end[ME] = NOW(); }
 }
 #if defined(__arm__)
-static void pc(char c) { while (CHAROUT) { } CHAROUT = (uint32_t)(uint8_t)c | 0x100u; }
 static void ps(const char *s) { while (*s) pc(*s++); }
 static void pd(uint32_t v) { char b[11]; int i = 10; b[i] = 0; do { b[--i] = (char)('0' + v % 10); v /= 10; } while (v); ps(b + i); }
 static void go(uint32_t ph) { XG->ack = 0; XG->t_start = NOW(); xisa_fence(); XG->phase = ph; body(ph); while (XG->ack != ph) { } XG->phase = PH_IDLE; while (XG->ack) { } }
 static uint32_t npts[XC_NTASK];
-static int check(const char *w) { int ok = 1; for (int k = 0; k < XC_NTASK; k++) ok &= XCS->t[k].result == xc_ref[k] && !XCS->t[k].depth; ps(ok ? "  results match reference: " : "  RESULT MISMATCH: "); ps(w); ps("\n"); return ok; }
+static int check(const char *w) { int ok = 1; for (int k = 0; k < XC_NTASK; k++) if (!TASK_OK(k) || XCS->t[k].sp != XCS->t[k].base) { ok = 0; ps("  wrong: "); ps(xc_name(k)); ps("\n"); } ps(ok ? "  results match reference: " : "  RESULT MISMATCH: "); ps(w); ps("\n"); return ok; }
 int main(void) {
+    TASK_INIT();
     for (uint32_t *p = (uint32_t *)XISA_SHARED_BASE; p < (uint32_t *)(XISA_SHARED_BASE + 0x1000u); p++) *p = 0;
     xisa_fence(); XCS->magic = XISA_MAGIC; while (!XCS->rv_ready) { }
     int ok = 1; uint32_t mig = 0;
@@ -97,10 +108,14 @@ int main(void) {
     XG->lat_min[0] = XG->lat_min[1] = 0xFFFFFFFFu;
     for (int k = 0; k < XC_NTASK; k++) { spawn(k, 0); XG->k = (uint32_t)k; go(PH_PING); mig += XCS->t[k].migrations; }
     ok &= check("ping-pong at every suspension");
+    TASK_SCAN_REPORT();
     for (uint32_t c = 0; c < 2; c++) { ps(c ? "latency arm->rv" : "latency rv->arm"); ps(" n "); pd(XG->lat_n[c]); ps(" avg "); pd(XG->lat_sum[c] / XG->lat_n[c]); ps(" min "); pd(XG->lat_min[c]); ps(" max "); pd(XG->lat_max[c]); ps("\n"); }
     for (int k = 0; k < XC_NTASK; k++) spawn(k, (uint32_t)k & 1u);
     go(PH_MIX); for (int k = 0; k < XC_NTASK; k++) mig += XCS->t[k].migrations;
     ok &= check("six tasks, random migration");
+    for (int k = 0; k < XC_NTASK; k++) spawn(k, (uint32_t)k & 1u);
+    go(PH_DEEP); for (int k = 0; k < XC_NTASK; k++) mig += XCS->t[k].migrations;
+    ok &= check("six tasks, migration out of nested native calls");
 #endif
     uint32_t best = 0xFFFFFFFFu, ba = 0;
     for (uint32_t m = 0; m < (1u << XC_NTASK); m++) { uint32_t s0 = 0, s1 = 0; for (int k = 0; k < XC_NTASK; k++) if ((m >> k) & 1u) s1 += XG->tcyc[1][k]; else s0 += XG->tcyc[0][k]; uint32_t w = s0 > s1 ? s0 : s1; if (w < best) { best = w; ba = m; } }
@@ -111,7 +126,10 @@ int main(void) {
     for (int k = 0; k < XC_NTASK; k++) spawn(k, 0);
     XSS->done_mask = 0; XSS->want[0] = XSS->want[1] = 0; go(PH_FIFO); ok &= check("first come, first served"); ps("makespan fifo "); pd(SPAN); ps("\n");
 #endif
-    for (uint32_t prof = 0; prof < 2; prof++) {
+#ifndef FW_FIRST_POLICY                 /* 1: skip the policy that learns speeds online */
+#define FW_FIRST_POLICY 0
+#endif
+    for (uint32_t prof = FW_FIRST_POLICY; prof < 2; prof++) {
         xsched_t *s = XSS; for (volatile uint32_t *p = (volatile uint32_t *)s; p < &s->profiled; p++) *p = 0;
         for (int k = 0; k < XC_NTASK; k++) { spawn(k, 0); s->rem[k] = npts[k]; s->last[k] = 2; s->at[k] = &XCS->t[k].points; }
         s->n = XC_NTASK; s->profiled = prof;
@@ -125,11 +143,11 @@ int main(void) {
 #endif
     }
     ps(ok ? "ALL OK, migrations " : "FAILURE, migrations "); pd(mig); ps("\n");
-    XG->phase = PH_STOP; while (CHAROUT) { } DONE = 0x444F4E45u; for (;;) { }
+    XG->phase = PH_STOP; plat_exit();
 }
 #else
 int main(void) {
-    while (XCS->magic != XISA_MAGIC) { } xisa_fence(); XCS->rv_ready = 1;
+    TASK_INIT(); while (XCS->magic != XISA_MAGIC) { } xisa_fence(); XCS->rv_ready = 1;
     for (;;) { uint32_t p = XG->phase; if (p == PH_STOP) for (;;) { } if (!p || XG->ack == p) { if (!p) XG->ack = 0; for (volatile int d = 0; d < 20; d++) { } continue; } xisa_fence(); body(p); xisa_fence(); XG->ack = p; }
 }
 #endif

@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"; X=$(realpath "${XCOSIM:-./xcosim}"); R=${RESULTS:-../results/raw/cosim}; mkdir -p "$R" ../build
 jobs=$(mktemp); SEL=("$@")
 want() { [ ${#SEL[@]} = 0 ] && return 0; for p in "${SEL[@]}"; do [[ $1 == $p* ]] && return 0; done; return 1; }
-b() { local n=$1; want $n || return 0; shift; env OUT=../build/cs_$n LONG=1 "$@" ./build.sh > /dev/null 2>&1; }
+b() { local n=$1; want $n || return 0; shift; env OUT=../build/cs_$n LONG=1 "$@" bash ./build.sh > /dev/null 2>&1; }
 job() { local n=$1 pair=$2 out=$3 base=$4; want $n || return 0; shift 4; local i=arm.bin j=rv.bin; [ $pair = am ] || { i=${pair}0.bin; j=${pair}1.bin; }
         grep -qsE "ALL OK|PAIR OK" "$R/$out.txt" && return 0               # finished earlier: delete the log to repeat it
         echo "$X $pair ../build/cs_$n/$i ../build/cs_$n/$j $base 900000000 $* > $R/$out.txt 2>&1" >> "$jobs"; }
@@ -28,7 +28,7 @@ job base_q100 aa base_q100_aa 0x20060000 --banks; job base_q100 rr base_q100_rr 
 #    simulated unless even their ideal time is over 1.5x that of two M33 cores.
 python3 - > ../build/mixes.txt <<'P'
 import random
-r = random.Random(2350); A = [26.4e3, 227e3, 81e3, 90.7e3, 353e3, 557e3]; V = [25.1e3, 195e3, 1921e3, 100e3, 268e3, 2529e3]
+r = random.Random(2350); A = [22.0e3, 181e3, 67.7e3, 76.0e3, 260e3, 379e3]; V = [25.1e3, 186e3, 1934e3, 102e3, 263e3, 2558e3]   # cycles per repetition, ordinary functions
 best = lambda t: max(sum(t) / 2, max(t))
 def show(name, use):
     n = [max(1, round(r.uniform(.3e6, 2e6) / min(A[k], V[k]))) if k in use else 0 for k in range(6)]
@@ -39,4 +39,4 @@ for i in range(4): show(f'int{i}', (0, 1, 3, 4))                  # integer task
 for i in range(2): show(f'float{i}', (2, 5))                      # floating-point tasks only
 P
 while read -r n reps rr; do b $n $C RVBASE=0x20060000 REPS=$reps DEFS="$O"; for p in am aa $rr; do job $n $p ${n}_$p 0x20060000 --banks; done; done < ../build/mixes.txt
-xargs -P 2 -I{} sh -c '{}' < "$jobs"; cp ../build/mixes.txt "$R/mixes.txt"; rm "$jobs"
+xargs -P ${JOBS:-2} -I{} sh -c '{}' < "$jobs"; cp ../build/mixes.txt "$R/mixes.txt"; rm "$jobs"

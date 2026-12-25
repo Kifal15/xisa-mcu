@@ -1,6 +1,9 @@
     .section .start, "ax"
     .globl _start
 _start: la sp, __stack_top
+#ifdef XC_DMR
+    call early                   /* write protection first: from here on this core can only damage itself */
+#endif
     la t1, __bss_start
     la t2, __bss_end
 1:  bgeu t1, t2, 2f

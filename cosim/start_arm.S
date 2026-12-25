@@ -5,6 +5,9 @@
     .thumb_func
 _start: ldr r0, =__stack_top
     mov sp, r0
+#ifdef XC_DMR
+    bl early                     /* write protection first: from here on this core can only damage itself */
+#endif
     ldr r0, =0xE000ED88          /* enable the FPU */
     ldr r1, [r0]
     orr r1, r1, #(0xF << 20)
