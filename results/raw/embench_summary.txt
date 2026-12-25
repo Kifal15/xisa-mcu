@@ -1,25 +1,25 @@
 benchmarks: 19 Embench + CoreMark, all verified: True
-geomean cycles RV/Arm (Embench): 1.030
+geomean cycles RV/Arm (Embench): 1.231
 geomean Zb* speedup (Embench):   1.042
 picoem Hazard3 timing error vs RTL: mean |err| 13.9%, max 39.3%
-CoreMark/MHz (GCC13, 10 it): Hazard3 RTL 3.63, M33 model 2.91
-  aha-mont64      RV/Arm 1.24  Zb 1.00  picoemErr -7.7%
-  coremark        RV/Arm 0.80  Zb 1.01  picoemErr -12.9%
-  crc32           RV/Arm 1.00  Zb 1.04  picoemErr -8.0%
-  cubic           RV/Arm 1.83  Zb 0.99  picoemErr -14.2%
-  edn             RV/Arm 0.84  Zb 1.01  picoemErr -7.4%
-  huffbench       RV/Arm 0.94  Zb 1.07  picoemErr -9.1%
-  matmult-int     RV/Arm 0.76  Zb 1.00  picoemErr -12.2%
-  minver          RV/Arm 7.93  Zb 1.01  picoemErr -21.7%
-  nbody           RV/Arm 1.14  Zb 1.00  picoemErr -13.5%
-  nettle-aes      RV/Arm 0.85  Zb 1.22  picoemErr -4.0%
-  nettle-sha256   RV/Arm 0.89  Zb 1.37  picoemErr -0.7%
-  nsichneu        RV/Arm 0.91  Zb 1.00  picoemErr -39.3%
-  picojpeg        RV/Arm 0.77  Zb 1.05  picoemErr -8.2%
-  qrduino         RV/Arm 0.78  Zb 1.04  picoemErr -12.1%
-  sglib-combined  RV/Arm 0.81  Zb 1.05  picoemErr -21.9%
-  slre            RV/Arm 0.84  Zb 1.00  picoemErr -14.3%
-  st              RV/Arm 1.11  Zb 1.01  picoemErr -18.3%
-  statemate       RV/Arm 0.53  Zb 1.00  picoemErr -9.7%
-  ud              RV/Arm 1.06  Zb 1.00  picoemErr -25.3%
-  wikisort        RV/Arm 0.82  Zb 1.00  picoemErr -18.1%
+CoreMark/MHz (GCC13, 10 it): Hazard3 RTL 3.63, M33 model 3.44
+  aha-mont64      RV/Arm 1.29  Zb 1.00  picoemErr -7.7%
+  coremark        RV/Arm 0.95  Zb 1.01  picoemErr -12.9%
+  crc32           RV/Arm 1.20  Zb 1.04  picoemErr -8.0%
+  cubic           RV/Arm 1.97  Zb 0.99  picoemErr -14.2%
+  edn             RV/Arm 1.14  Zb 1.01  picoemErr -7.4%
+  huffbench       RV/Arm 1.04  Zb 1.07  picoemErr -9.1%
+  matmult-int     RV/Arm 0.93  Zb 1.00  picoemErr -12.2%
+  minver          RV/Arm 8.70  Zb 1.01  picoemErr -21.7%
+  nbody           RV/Arm 1.19  Zb 1.00  picoemErr -13.5%
+  nettle-aes      RV/Arm 1.15  Zb 1.22  picoemErr -4.0%
+  nettle-sha256   RV/Arm 1.09  Zb 1.37  picoemErr -0.7%
+  nsichneu        RV/Arm 1.08  Zb 1.00  picoemErr -39.3%
+  picojpeg        RV/Arm 0.95  Zb 1.05  picoemErr -8.2%
+  qrduino         RV/Arm 0.95  Zb 1.04  picoemErr -12.1%
+  sglib-combined  RV/Arm 0.98  Zb 1.05  picoemErr -21.9%
+  slre            RV/Arm 1.03  Zb 1.00  picoemErr -14.3%
+  st              RV/Arm 1.23  Zb 1.01  picoemErr -18.3%
+  statemate       RV/Arm 0.81  Zb 1.00  picoemErr -9.7%
+  ud              RV/Arm 1.24  Zb 1.00  picoemErr -25.3%
+  wikisort        RV/Arm 0.96  Zb 1.00  picoemErr -18.1%
