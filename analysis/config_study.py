@@ -86,7 +86,7 @@ def main():
     for s in (0.75, 0.9, 1.0, 1.1, 1.25):
         _, a, r = draw(np.random.default_rng(7), 6, N, s); c = compare(a, r); out["sensitivity"][s] = c
         print(f"  x{s:.2f}: mixed wins {c['win_pct']:5.1f}%  median {c['median_gain']:+5.1f}%  p10 {c['p10']:+5.1f}%")
-    print("\nwithout minver (the 7.9x outlier), 6 tasks:", end=" ")
+    print("\nwithout minver (an outlier), 6 tasks:", end=" ")
     keep = [i for i in range(len(names)) if names[i] != "minver"]
     _, a, r = draw(np.random.default_rng(7), 6, N, pool=keep); c = compare(a, r); out["no_minver"] = c
     print(f"mixed wins {c['win_pct']:.1f}%  median {c['median_gain']:+.1f}%")
