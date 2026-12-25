@@ -7,7 +7,9 @@
 #ifndef XS_QUANTUM
 #define XS_QUANTUM 50000u            /* timer ticks */
 #endif
-#if defined(XC_TIMER)                 /* one free-running counter visible to both cores */
+#if defined(XC_PLATFORM)              /* header with xs_timer_init, xs_now, xs_alarm, XS_SELF and XS_TMASK, for example hw/payload/plat_rp2350.h */
+#include XC_PLATFORM
+#elif defined(XC_TIMER)               /* one free-running counter visible to both cores */
 static inline void     xs_timer_init(void) { }
 static inline uint32_t xs_now(void) { return *(volatile uint32_t *)XC_TIMER; }
 /* One alarm per core: at time `when`, 1 is stored to *flag (0 cancels). In the

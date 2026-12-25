@@ -8,17 +8,29 @@
 //   identical scalar alignment, so every frame has the same layout on both by
 //   construction: no stack transformation, no metadata, no modified backend.
 //
-//   The only ISA-specific words in a suspended frame are the resume/destroy
-//   code pointers in its header. Every resume/destroy function carries its
-//   module-wide index as LLVM prefix data (one word before the entry point),
-//   and each image has an index -> address table in the same order. A frame
-//   that was last run on the other ISA is recognised by its code address and
-//   fixed up lazily, just before it is resumed. Migrating a task is therefore
-//   O(1) in call depth: only ownership moves; frames deeper in the chain are
-//   fixed when (and if) they are returned to.
+//   The only ISA-specific word a suspended frame needs is the resume pointer in its
+//   header. Every resume function carries its module-wide index as LLVM prefix data
+//   (one word before the entry point), and each image has an index -> address table
+//   in the same order. A frame that was last run on the other ISA is recognised by
+//   its code address and fixed up lazily, just before it is resumed. Migrating a task
+//   is therefore O(1) in call depth: only ownership moves; frames deeper in the chain
+//   are fixed when (and if) they are returned to.
+//
+// Calls
+//   A coroutine call first suspends the caller, which puts everything it still needs
+//   into its frame, and then runs the child as an ordinary nested call. If the child
+//   finishes, control simply returns: no trampoline, no indirect jump, no code-pointer
+//   check. If a suspension is requested at any depth, the innermost frame is recorded
+//   and the whole native stack is dropped at once (xswitch.S), because the frames
+//   already hold all state. Afterwards the trampoline in xrun.hpp resumes the chain
+//   frame by frame, on either ISA. The fast path is thus like the fast clone of
+//   Cilk-5, and suspending does not unwind the callers.
 //
 // Rules for task code
-//   - first parameter is Ctx&; call other tasks with XCALL(f(ctx, ...));
+//   - first parameter is `Ctx &c`; call other tasks with XCALL(f(c, ...));
+//   - code between two suspension points may keep nothing on the native stack that
+//     must survive one: no alloca'd buffers or references held outside the frame
+//     (ordinary locals are safe, the compiler puts them into the frame);
 //   - XPOINT(ctx) is a migration safe point;
 //   - no pointers to functions or vtables in state that lives across XPOINT /
 //     XCALL (checked for module data by xcheck.py; code pointers other than
@@ -45,6 +57,10 @@ struct Ctx {                       // one per task, lives in shared SRAM
     uint32_t rng;                  // used by the random migration policy
     uint32_t kind;
     volatile uint32_t deadline;    // yield == 2: safe-point count at which to suspend
+    void    *caller;               // coroutine call in progress: frame of the caller
+    void    *native;               // native stack pointer of the trampoline (this core only)
+    void    *arg;                  // argument of the root coroutine
+    alignas(8) uint32_t ret[2];    // result of the last coroutine that finished
 };
 
 #ifdef XC_PLAIN
@@ -75,89 +91,73 @@ template <class P> struct coroutine_handle {
     void destroy() const { __builtin_coro_destroy(p); }
     operator coroutine_handle<void>() const { return coroutine_handle<void>::from_address(p); }
 };
-struct suspend_always {
-    bool await_ready() const noexcept { return false; }
-    void await_suspend(coroutine_handle<>) const noexcept {}
-    void await_resume() const noexcept {}
+struct suspend_never {
+    __attribute__((always_inline)) bool await_ready() const noexcept { return true; }
+    __attribute__((always_inline)) void await_suspend(coroutine_handle<>) const noexcept {}
+    __attribute__((always_inline)) void await_resume() const noexcept {}
 };
 }  // namespace std
 
-struct PromiseBase {
-    Ctx  *ctx;
-    void *cont = nullptr;          // caller's frame
-    void *out  = nullptr;          // result slot inside the caller's frame
+extern "C" void xc_leave(void **save);        // xswitch.S: drop the native stack, return from xc_enter
+extern "C" bool xc_never();                   // always false; retarget.py folds it after CoroSplit
+extern "C" void xc_yield(Ctx *c, void *frame);  // yield is set: suspend here if the task must stop
+#define XC_INLINE __attribute__((always_inline))
 
-    // LIFO arena: coroutine frames of one task nest like stack frames.
-    struct Hdr { Ctx *c; uint32_t size; };
-    static void *push(Ctx &c, size_t n) {
-        uint32_t need = (uint32_t)((n + sizeof(Hdr) + 7u) & ~7u);
-        uint8_t *b = c.sp;
-        if (b + need > c.limit) __builtin_trap();
-        c.sp = b + need;
-        Hdr *h = (Hdr *)b; h->c = &c; h->size = need;
-        if (++c.depth > c.max_depth) c.max_depth = c.depth;
-        uint32_t used = (uint32_t)(c.sp - c.base);
-        if (used > c.max_bytes) c.max_bytes = used;
-        return b + sizeof(Hdr);
-    }
-    static void pop(void *p) {
-        Hdr *h = (Hdr *)((uint8_t *)p - sizeof(Hdr));
-        h->c->sp -= h->size; h->c->depth--;
-    }
-    struct Final {                 // return to caller: hand control to the trampoline
-        bool await_ready() const noexcept { return false; }
-        template <class P> void await_suspend(std::coroutine_handle<P> h) const noexcept {
-            PromiseBase &pr = h.promise();
-            pr.ctx->leaf = pr.cont;
-            h.destroy();
-        }
-        void await_resume() const noexcept {}
-    };
-    std::suspend_always initial_suspend() const noexcept { return {}; }
-    Final final_suspend() const noexcept { return {}; }
-    void unhandled_exception() const noexcept {}
-};
-
-template <class T> struct [[nodiscard]] Task {
-    struct promise_type : PromiseBase {
-        template <class... A> promise_type(Ctx &c, A &&...) { ctx = &c; }
-        template <class... A> static void *operator new(size_t n, Ctx &c, A &&...) { return push(c, n); }
-        static void operator delete(void *p, size_t) { pop(p); }
-        Task get_return_object() { return Task{std::coroutine_handle<promise_type>::from_promise(*this)}; }
-        void return_value(T v) { *(T *)out = v; }
-    };
-    std::coroutine_handle<promise_type> h;
-    explicit Task(std::coroutine_handle<promise_type> x) : h(x) {}
-    Task(const Task &) = delete;
-    Task &operator=(const Task &) = delete;
-
-    struct Awaiter {               // lives in the caller's frame across the call
-        std::coroutine_handle<promise_type> child;
-        T value;
-        bool await_ready() const noexcept { return false; }
-        template <class P> void await_suspend(std::coroutine_handle<P> self) noexcept {
-            promise_type &c = child.promise();
-            c.cont = self.address(); c.out = &value;
-            c.ctx->leaf = child.address();
-        }
-        T await_resume() noexcept { return value; }
-    };
-    Awaiter operator co_await() && { return Awaiter{h, T{}}; }
-};
-
-struct SafePoint {
+// Suspend `frame` if the yield flag asks for it. A suspension does not return through
+// the callers: their state is complete in their own frames, so the native stack is dropped.
+struct Yield {
     Ctx &c;
-    bool await_ready() const noexcept {
-        c.points++;
-        uint32_t y = c.yield;
-        if (y == 2) return (int32_t)(c.points - c.deadline) < 0;
-        return __builtin_expect(y == 0, 1);
-    }
-    template <class P> void await_suspend(std::coroutine_handle<P> h) const noexcept { c.leaf = h.address(); }
-    void await_resume() const noexcept {}
+    XC_INLINE bool await_ready() const noexcept { return __builtin_expect(c.yield == 0, 1); }
+    template <class P> XC_INLINE bool await_suspend(std::coroutine_handle<P> h) const noexcept {
+        xc_yield(&c, h.address()); return xc_never(); }
+    XC_INLINE void await_resume() const noexcept {}
 };
-#define XCALL(call)  (co_await (call))
-#define XPOINT(ctx)  co_await SafePoint{ctx}
+struct SafePoint : Yield {
+    XC_INLINE bool await_ready() const noexcept { c.points++; return Yield::await_ready(); }
+};
+
+template <class T> struct Task {
+    static_assert(sizeof(T) <= sizeof(Ctx::ret) && __is_trivially_copyable(T), "results travel in Ctx::ret");
+    using value_type = T;
+    struct promise_type {
+        Ctx  *ctx;
+        void *cont;                           // caller's frame, read by the trampoline only
+        template <class... A> XC_INLINE promise_type(Ctx &c, A &&...) : ctx(&c), cont(c.caller) {}
+        // LIFO arena: coroutine frames of one task nest like stack frames.
+        template <class... A> XC_INLINE static void *operator new(size_t n, Ctx &c, A &&...) {
+            uint8_t *b = c.sp; c.sp = b + ((n + 7u) & ~7u);
+#ifndef XC_NO_CHECK                          // arena overflow: 3 to 5 cycles per call
+            if (__builtin_expect(c.sp > c.limit, 0)) __builtin_trap();
+#endif
+#if defined(XC_DMR) && !defined(XC_DMR_NOZERO)   // redundant execution compares whole frames: leave no stale words in them
+            for (uint32_t *w = (uint32_t *)b; w < (uint32_t *)c.sp; w++) *w = 0;
+#endif
+            return b;
+        }
+        XC_INLINE static void operator delete(void *, size_t) {}          // see final_suspend
+        XC_INLINE Task get_return_object() { return {}; }
+        XC_INLINE Yield initial_suspend() const noexcept { return { *ctx }; }   // every call is a migration point
+        XC_INLINE std::suspend_never final_suspend() noexcept {
+            ctx->sp = (uint8_t *)std::coroutine_handle<promise_type>::from_promise(*this).address(); return {}; }
+        XC_INLINE void return_value(T v) const noexcept { *(T *)ctx->ret = v; }
+        void unhandled_exception() const noexcept {}
+    };
+};
+
+// A coroutine call. The caller is suspended first, which leaves everything it needs in
+// its frame, and then calls the child like a function. The call returns only when the
+// child has finished. If the child suspends, the native stack is dropped, and the
+// trampoline resumes the caller from its frame once the child is done.
+template <class F, class T> struct Call {
+    F f; Ctx *c;
+    XC_INLINE bool await_ready() const noexcept { return false; }
+    template <class P> XC_INLINE bool await_suspend(std::coroutine_handle<P> self) noexcept {
+        c->caller = self.address(); f(); return xc_never(); }
+    XC_INLINE T await_resume() const noexcept { return *(T *)c->ret; }
+};
+template <class F> XC_INLINE inline auto xc_call(Ctx &c, F f) { return Call<F, typename decltype(f())::value_type>{ f, &c }; }
+#define XCALL(call)  (co_await xc_call(c, [&]() XC_INLINE { return call; }))      // `c` is the task's Ctx
+#define XPOINT(ctx)  co_await SafePoint{ {ctx} }
 #define XRET         co_return
 #endif  // XC_PLAIN
 #endif

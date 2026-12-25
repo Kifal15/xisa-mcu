@@ -24,7 +24,11 @@ typedef struct {
 static uint32_t xs_left(const xsched_t *s, uint32_t i, uint32_t c, uint32_t p) {
     const volatile uint32_t *t = s->cum[i][c]; uint32_t N = s->total[i], j, f, done;
     if (p >= N) done = t[16];
+#ifdef XS_EXACT_KNOTS                   /* entry j was recorded at the whole safe point ceil(N*j/16): matters for tasks with few of them */
+    else { j = (p << 4) / N; uint32_t lo = (N * j + 15u) >> 4, hi = (N * (j + 1u) + 15u) >> 4; done = t[j] + (uint32_t)(((uint64_t)(t[j + 1] - t[j]) * (p - lo)) / (hi - lo)); (void)f; }
+#else
     else { j = (p << 4) / N; f = (p << 4) - j * N; done = t[j] + (uint32_t)(((uint64_t)(t[j + 1] - t[j]) * f) / N); }
+#endif
     return t[17] > done ? t[17] - done : 0;
 }
 
