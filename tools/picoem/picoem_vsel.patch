@@ -1,0 +1,40 @@
+--- a/src/core/execute_fpu.rs
++++ b/src/core/execute_fpu.rs
+@@ -630,13 +630,13 @@
+     // -- Armv8-M data-processing extensions (VSEL / VMAXNM / VMINNM) --------
+     //
+     // Shared prefix hw0[15:8]=0xFE. The high bit hw0[7] splits the family:
+-    //   hw0[7]=0  → VSEL<cc>   (hw0[6:5]=cc, cc in {EQ,VS,GE,GT})
+-    //   hw0[7]=1  → VMAXNM/VMINNM (hw1[6]=op: 0=max, 1=min; hw0[6:5]=00)
++    //   hw0[7]=0  → VSEL<cc>   (hw0[5:4]=cc, cc in {EQ,VS,GE,GT})
++    //   hw0[7]=1  → VMAXNM/VMINNM (hw1[6]=op: 0=max, 1=min; hw0[5:4]=00)
+ 
+     fn fpu_v8m_dp(&mut self, hw0: u16, hw1: u16) -> u32 {
+-        // The 0xFE family encodes D at hw0[4].
++        // D is hw0[6], as in the other VFP encodings.
+         let vd = ((hw1 >> 12) & 0xF) as usize;
+-        let d = ((hw0 >> 4) & 1) as usize;
++        let d = ((hw0 >> 6) & 1) as usize;
+         let sd = (vd << 1) | d;
+         let vn = (hw0 & 0xF) as usize;
+         let n = ((hw1 >> 7) & 1) as usize;
+@@ -644,8 +644,8 @@
+         let sm = vfp_sm(hw1);
+ 
+         if hw0 & 0x80 == 0 {
+-            // VSEL<cc>.F32 — hw0[6:5] = cc: 00=EQ, 01=VS, 10=GE, 11=GT
+-            let cc = (hw0 >> 5) & 0x3;
++            // VSEL<cc>.F32 — hw0[5:4] = cc: 00=EQ, 01=VS, 10=GE, 11=GT
++            let cc = (hw0 >> 4) & 0x3;
+             let take_sn = self.vsel_condition_holds(cc);
+             self.regs.s[sd] = if take_sn {
+                 self.regs.s[sn]
+@@ -653,7 +653,7 @@
+                 self.regs.s[sm]
+             };
+             1
+-        } else if (hw0 >> 5) & 0x3 == 0 {
++        } else if (hw0 >> 4) & 0x3 == 0 {
+             // VMAXNM / VMINNM
+             //
+             // Per DDI0553 §D1.2.88: these set IOC when either input is a

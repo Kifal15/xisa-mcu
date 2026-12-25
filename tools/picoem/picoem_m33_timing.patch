@@ -1,0 +1,427 @@
+--- a/src/core/decode.rs	2026-12-23 05:10:31.964211426 +0700
++++ b/src/core/decode.rs	2026-12-23 05:08:33.116105655 +0700
+@@ -245,6 +245,18 @@
+     /// Slow path (cache miss, or hit on an impure op): identical cycle
+     /// semantics to pre-cache behaviour.
+     pub(crate) fn decode_execute<B: CoreBus>(&mut self, bus: &mut B) -> u32 {
++        let flat = self.decode_execute_flat(bus);
++        if !super::timing::enabled() { return flat; }
++        // [xisa patch] replace the flat table by the datasheet rules; keep
++        // wait states reported by the bus (peripherals), drop the bank-2/6 rule.
++        let next = self.regs.pc();
++        let hw = if is_cacheable_pc(next) { bus.read16(next, self.core_id) } else { 0 };
++        let t0 = self.cycles;
++        let extra = self.timing_extra;
++        self.timing.cost(t0, next, hw, flat.saturating_sub(extra)) + extra
++    }
++
++    fn decode_execute_flat<B: CoreBus>(&mut self, bus: &mut B) -> u32 {
+         let pc = self.regs.pc();
+         self.current_instr_addr = pc;
+         // Publish the instruction PC on the bus so the MMIO trace
+@@ -301,6 +313,14 @@
+             0xE // AL (always)
+         };
+         let cond_passed = self.regs.condition_passed(cond);
++        for w in [pc >> 2, pc.wrapping_add(if is_wide { 2 } else { 0 }) >> 2] {
++            let k = &mut self.counters;
++            if w != k.flog_last && w >> 26 == 2 && k.flog_n < 8 { k.flog[k.flog_n] = w << 2; k.flog_n += 1; }
++            k.flog_last = w;
++        }
++        self.timing_extra = 0;
++        self.timing.seen = super::timing::Seen { pc, hw0, hw1, wide: is_wide, passed: cond_passed, in_it,
++            rn: self.regs.r[(hw0 & 15) as usize], rm: self.regs.r[(hw1 & 15) as usize] };
+ 
+         if is_pure {
+             // Fast path: neither the fetch (handled by the cache) nor
+@@ -381,6 +401,7 @@
+                 if in_it {
+                     self.advance_it_state();
+                 }
++                self.timing_extra = bus.extra_wait_states() - if is_sequential { 0 } else { entry.fetch_wait as u32 };
+                 cycles + bus.extra_wait_states()
+             } else {
+                 self.regs.set_pc(pc.wrapping_add(2));
+@@ -400,6 +421,7 @@
+                 if in_it {
+                     self.advance_it_state();
+                 }
++                self.timing_extra = bus.extra_wait_states() - if is_sequential { 0 } else { entry.fetch_wait as u32 };
+                 cycles + bus.extra_wait_states()
+             }
+         }
+--- a/src/core/execute_fpu.rs	2026-12-23 05:10:31.969418363 +0700
++++ b/src/core/execute_fpu.rs	2026-12-23 05:09:06.577258127 +0700
+@@ -852,6 +852,26 @@
+         let opc3 = hw0 & 0xF;
+         let t = (hw1 >> 7) & 1;
+ 
++        if opc3 & 0b1010 == 0b1010 {
++            // [xisa patch] VCVT between F32 and 16/32-bit fixed point (was a stub).
++            let imm5 = (((hw1 & 0xF) << 1) | ((hw1 >> 5) & 1)) as i32;
++            let frac = (if t != 0 { 32 } else { 16 }) - imm5;
++            let scale = (2.0f64).powi(frac);
++            let unsigned = opc3 & 1 != 0;
++            let bits = self.regs.s[sd].to_bits();
++            if opc3 & 0b0100 != 0 {
++                let v = (f32::from_bits(bits) as f64 * scale).trunc(); // `as` saturates, NaN -> 0
++                self.regs.s[sd] = f32::from_bits(match (t != 0, unsigned) {
++                    (true, true) => v as u32, (true, false) => v as i32 as u32,
++                    (false, true) => v as u16 as u32, (false, false) => v as i16 as i32 as u32 });
++            } else {
++                let v = match (t != 0, unsigned) {
++                    (true, true) => bits as f64, (true, false) => bits as i32 as f64,
++                    (false, true) => bits as u16 as f64, (false, false) => bits as i16 as f64 };
++                self.regs.s[sd] = (v / scale) as f32;
++            }
++            return 1;
++        }
+         match (opc3, t) {
+             (0b0000, 0) => {
+                 // VMOV.F32 Sd, Sm (register copy)
+@@ -1201,6 +1221,23 @@
+     }
+ 
+     fn fpu_load_store<B: CoreBus>(&mut self, hw0: u16, hw1: u16, bus: &mut B) -> u32 {
++        if (hw0 & 0xFFE0) == 0xEC40 {
++            // [xisa patch] VMOV Sm, Sm1, Rt, Rt2 (op=0) / VMOV Rt, Rt2, Sm, Sm1 (op=1).
++            // Without this the encoding falls into the VSTM/VLDM path below and
++            // reads or writes memory at Rt2.
++            let rt = ((hw1 >> 12) & 0xF) as usize;
++            let rt2 = (hw0 & 0xF) as usize;
++            let m = (((hw1 & 0xF) << 1) | ((hw1 >> 5) & 1)) as usize;
++            if m + 1 >= 32 || hw1 & 0xD0 != 0x10 { return self.thumb32_undefined(hw0, hw1, bus); }
++            if (hw0 >> 4) & 1 != 0 {
++                self.regs.r[rt] = self.regs.s[m].to_bits();
++                self.regs.r[rt2] = self.regs.s[m + 1].to_bits();
++            } else {
++                self.regs.s[m] = f32::from_bits(self.regs.r[rt]);
++                self.regs.s[m + 1] = f32::from_bits(self.regs.r[rt2]);
++            }
++            return 2;
++        }
+         let p = (hw0 >> 8) & 1;
+         let u = (hw0 >> 7) & 1;
+         let w = (hw0 >> 5) & 1;
+--- a/src/core/mod.rs	2026-12-23 05:10:31.964495987 +0700
++++ b/src/core/mod.rs	2026-12-23 05:08:33.112565588 +0700
+@@ -9,6 +9,7 @@
+ pub(crate) mod execute_fpu;
+ pub(crate) mod execute_thumb32;
+ pub mod registers;
++pub(crate) mod timing;
+ 
+ use std::sync::Arc;
+ 
+@@ -218,6 +219,10 @@
+     /// [xisa patch] SRAM data addresses touched by the current instruction.
+     pub xlog: [u32; 16],
+     pub xlog_n: usize,
++    /// [xisa patch] SRAM words fetched (32-bit fetches, code port).
++    pub flog: [u32; 8],
++    pub flog_n: usize,
++    pub flog_last: u32,
+ }
+ 
+ impl CortexM33 {
+@@ -320,6 +325,9 @@
+     pub(crate) did_write_this_quantum: bool,
+     /// [xisa patch] Address of this core's last instruction fetch.
+     pub(crate) last_fetch: u32,
++    /// [xisa patch] datasheet timing state.
++    pub(crate) timing: timing::Timing,
++    pub(crate) timing_extra: u32,
+     /// Per-core SIO state — DIV and INTERP register files. Phase 3
+     /// Stage 3 (LLD V7 §6): moved off `Sio` because each core sees
+     /// its own divider and interpolator state. DIV/INTERP MMIO
+@@ -404,6 +412,8 @@
+             exclusive_address: None,
+             did_write_this_quantum: false,
+             last_fetch: 0,
++            timing: Default::default(),
++            timing_extra: 0,
+             sio_local: PerCoreSio::default(),
+             decode_cache,
+             counters: CoreCounters::default(),
+--- a/src/core/timing.rs	1970-01-01 07:00:00.000000000 +0700
++++ b/src/core/timing.rs	2026-12-23 05:08:33.112057877 +0700
+@@ -0,0 +1,279 @@
++//! [xisa patch] Cortex-M33 timing after RP2350 datasheet section 3.7.4.9
++//! ("Execution timing"), used instead of the crate's flat per-instruction
++//! table unless XB_M33_TIMING=crate. Times are absolute core cycles.
++use std::sync::OnceLock;
++
++pub(crate) fn enabled() -> bool {
++    static E: OnceLock<bool> = OnceLock::new();
++    *E.get_or_init(|| std::env::var("XB_M33_TIMING").map(|v| v != "crate").unwrap_or(true))
++}
++
++/// What the wrapper saw of one executed instruction.
++#[derive(Clone, Copy, Default)]
++pub struct Seen {
++    pub pc: u32, pub hw0: u16, pub hw1: u16, pub wide: bool, pub passed: bool, pub in_it: bool,
++    pub rn: u32, pub rm: u32, // operand values before execution (divide only)
++}
++
++#[derive(Clone, Default)]
++pub struct Timing {
++    ready: [u64; 17], // r0-r15, [16] = flags written by the FPU (FPSCR)
++    sready: [u64; 32],
++    fpu_free: u64,
++    pub(crate) seen: Seen,
++    // previous instruction
++    next_seq: u32, p_wide: bool, p_foldable: bool, p_flags: bool, p_nop: bool, p_it: bool, p_pushpop: bool, valid: bool,
++}
++
++#[derive(Default)]
++struct Op {
++    src: u32, acc: u32, late: u32, // integer register masks
++    fsrc: u32, facc: u32, flate: u32, // FP register masks
++    fpu: u64, // cycles the FPU is busy (0 = not an FPU instruction)
++    cyc: u64, // integer core cycles
++    load_pc: bool, branch: bool, cond: bool, foldable: bool, flags: bool, nop: bool, it: bool, pushpop: bool,
++}
++
++fn bit(r: u16) -> u32 { 1u32 << (r & 15) }
++fn last(list: u16) -> u32 { if list & 0x8000 != 0 || list == 0 { 0 } else { 1 << (15 - list.leading_zeros()) } }
++
++fn decode16(h: u16, in_it: bool) -> Op {
++    let (d, n, m) = (h & 7, (h >> 3) & 7, (h >> 6) & 7);
++    let d8 = (h >> 8) & 7;
++    let mut o = Op { cyc: 1, ..Default::default() };
++    match h >> 11 {
++        0..=2 => { o.src = bit(n); o.flags = !in_it; }
++        3 => { o.src = bit(n) | if h & 0x400 == 0 { bit(m) } else { 0 }; o.flags = !in_it; }
++        4 => { o.flags = !in_it; }
++        5 => { o.src = bit(d8); o.flags = true; }
++        6 | 7 => { o.src = bit(d8); o.flags = !in_it; }
++        8 if h & 0x400 == 0 => {
++            let op = (h >> 6) & 15;
++            o.src = if op == 15 || op == 9 { bit(n) } else { bit(d) | bit(n) };
++            o.flags = !in_it || matches!(op, 8 | 10 | 11);
++            if op == 13 { o.late = bit(d); }
++        }
++        8 => {
++            let (rd, rm) = ((h >> 4 & 8) | d, (h >> 3) & 15);
++            match (h >> 8) & 3 {
++                0 => { o.src = bit(rd) | bit(rm); o.branch = rd == 15; }
++                1 => { o.src = bit(rd) | bit(rm); o.flags = true; }
++                2 => { o.src = bit(rm); o.branch = rd == 15; }
++                _ => { o.src = bit(rm); o.branch = true; o.foldable = h & 0x80 == 0 && rm == 14; }
++            }
++        }
++        9 => o.late = bit(d8),
++        10 | 11 => { o.src = bit(n) | bit(m); if (h >> 9) & 7 >= 3 { o.late = bit(d); } }
++        12..=17 => { o.src = bit(n); if h & 0x800 != 0 { o.late = bit(d); } }
++        18 => o.src = 1 << 13,
++        19 => { o.src = 1 << 13; o.late = bit(d8); }
++        20 => {}
++        21 => o.src = 1 << 13,
++        22 | 23 => match (h >> 8) & 15 {
++            0 => o.src = 1 << 13,
++            2 | 10 => o.src = bit(n),
++            4 | 5 => { o.src = 1 << 13; o.cyc = (h & 0x1FF).count_ones() as u64; o.pushpop = true; }
++            12 | 13 => {
++                o.src = 1 << 13; o.cyc = (h & 0x1FF).count_ones() as u64; o.pushpop = true;
++                if h & 0x100 != 0 { o.load_pc = true; } else { o.late = last(h & 0xFF); }
++            }
++            15 => { if h & 15 != 0 { o.it = true; } else { o.nop = h == 0xBF00; } }
++            x if x & 5 == 1 => { o.src = bit(d); o.branch = true; }
++            _ => {}
++        },
++        24 => { o.src = bit(d8); o.cyc = (h & 0xFF).count_ones() as u64; }
++        25 => { o.src = bit(d8); o.cyc = (h & 0xFF).count_ones() as u64; o.late = last(h & 0xFF); }
++        26 | 27 => { o.branch = true; o.cond = true; o.foldable = true; }
++        28 => { o.branch = true; o.foldable = true; }
++        _ => {}
++    }
++    o
++}
++
++fn decode_fp(a: u16, b: u16, o: &mut Op) {
++    let sd = ((b >> 12) << 1 | (a >> 6) & 1) as u32 & 31;
++    let sn = ((a & 15) << 1 | (b >> 7) & 1) as u32;
++    let sm = ((b & 15) << 1 | (b >> 5) & 1) as u32;
++    let rt = (b >> 12) & 15;
++    let dbl = b & 0x100 != 0;
++    o.fpu = 1;
++    if a & 0xFE00 == 0xEC00 {
++        if a & 0xFFE0 == 0xEC40 {
++            let pair = if dbl { 3u32 << (2 * (b & 15) as u32) } else { 1 << sm | 2u32 << sm };
++            o.fpu = 2;
++            if a & 0x10 != 0 { o.cyc = 2; o.fsrc = pair; o.late = bit(a & 15); } else { o.src = bit(rt) | bit(a & 15); }
++            return;
++        }
++        let load = a & 0x10 != 0;
++        let single = a & 0x120 == 0x100;
++        let words = if single { if dbl { 2 } else { 1 } } else { (b & 0xFF) as u64 & if dbl { !1 } else { !0 } };
++        let first = if dbl { 2 * (((a >> 6) & 1) << 4 | b >> 12) as u32 } else { sd };
++        if a & 15 != 15 { o.src = bit(a & 15); }
++        o.cyc = words.max(1); o.fpu = o.cyc;
++        if load { o.flate = 1u32 << ((first + words as u32 - 1) & 31); }
++        return;
++    }
++    if b & 0x10 != 0 && a & 0xFF00 == 0xEE00 {
++        if a & 0xE0 == 0xE0 { // VMRS / VMSR
++            if a & 0x10 != 0 { o.src = 1 << 16; if rt != 15 { o.late = bit(rt); } else { o.flags = true; } } else { o.src = bit(rt); }
++        } else if a & 0x10 != 0 { o.fsrc = 1 << sn; o.late = bit(rt); } else { o.src = bit(rt); }
++        return;
++    }
++    if a & 0xFF00 == 0xFE00 { o.fsrc = 1 << sn | 1 << sm; o.flate = 1 << sd; return; }
++    match ((a >> 7) & 1, (a >> 4) & 3) {
++        (0, 0) | (0, 1) | (1, 1) | (1, 2) => { o.fsrc = 1 << sn | 1 << sm; o.facc = 1 << sd; o.fpu = 3; o.flate = 1 << sd; }
++        (0, _) => { o.fsrc = 1 << sn | 1 << sm; o.flate = 1 << sd; }
++        (1, 0) => { o.fsrc = 1 << sn | 1 << sm; o.fpu = 14; o.flate = 1 << sd; }
++        _ => if b & 0x40 != 0 {
++            o.fsrc = 1 << sm;
++            match (a & 15, (b >> 7) & 1) {
++                (0, _) | (1, 0) => {}                               // VMOV, VABS, VNEG
++                (1, _) => { o.fpu = 14; o.flate = 1 << sd; }        // VSQRT
++                (4, _) => { o.fsrc |= 1 << sd; o.late = 1 << 16; }  // VCMP
++                (5, _) => { o.fsrc = 1 << sd; o.late = 1 << 16; }
++                (x, _) if x & 10 == 10 => { o.fsrc = 1 << sd; o.flate = 1 << sd; }
++                _ => o.flate = 1 << sd,                             // conversions
++            }
++        },
++    }
++}
++
++fn msb(v: u32) -> i32 { 31 - v.leading_zeros() as i32 }
++
++fn decode32(s: &Seen, flat: u32) -> Op {
++    let (a, b) = (s.hw0, s.hw1);
++    let (rn, rm, rd, rt) = (a & 15, b & 15, (b >> 8) & 15, b >> 12);
++    let mut o = Op { cyc: 1, ..Default::default() };
++    if a & 0xEC00 == 0xEC00 {
++        match (b >> 8) & 15 {
++            10 | 11 => decode_fp(a, b, &mut o),
++            _ => {
++                let mrc = a & 0xEF10 == 0xEE10 && b & 0x10 != 0;
++                let two = a & 0xEFE0 == 0xEC40;
++                if mrc { if rt != 15 { o.late = bit(rt); } else { o.flags = true; } }
++                else if two { if a & 0x10 != 0 { o.late = bit(rt) | bit(rn); } else { o.src = bit(rt) | bit(rn); } }
++                else if a & 0xEF10 == 0xEE00 && b & 0x10 != 0 { o.src = bit(rt); }
++            }
++        }
++        return o;
++    }
++    let s_bit = a & 0x10 != 0;
++    match (a >> 11) & 3 {
++        1 if a & 0xFE40 == 0xE800 => {
++            o.src = bit(rn); o.cyc = b.count_ones() as u64;
++            if s_bit { if b & 0x8000 != 0 { o.load_pc = true; } else { o.late = last(b); } }
++            o.pushpop = rn == 13;
++        }
++        1 if a & 0xFE40 == 0xE840 => {
++            if a & 0xFFF0 == 0xE8D0 && b & 0xFFE0 == 0xF000 { o.src = bit(rn) | bit(rm); o.load_pc = true; }
++            else if a & 0x0120 == 0 { // exclusive / acquire-release
++                o.src = bit(rn); if s_bit { o.late = bit(rt); } else { o.late = bit(rd) | bit(rm); }
++            } else { o.cyc = 2; if rn != 15 { o.src = bit(rn); } if s_bit { o.late = bit(rd); } }
++        }
++        1 => { // data processing, shifted register
++            let (op, ty, sh) = ((a >> 5) & 15, (b >> 4) & 3, (b >> 10 & 0x1C) | (b >> 6 & 3));
++            o.src = bit(rm) | if rn != 15 { bit(rn) } else { 0 };
++            let complex = !(ty == 0 && sh <= 3) && !(op == 2 && rn == 15);
++            if complex { if s_bit { o.cyc = 2; } else { o.late = bit(rd); } }
++            o.flags = s_bit;
++        }
++        2 if b & 0x8000 == 0 && a & 0x200 == 0 => { // modified immediate
++            let op = (a >> 5) & 15;
++            if rn != 15 { o.src = bit(rn); }
++            let rotated = a & 0x400 != 0 || b & 0x4000 != 0;
++            if rotated && !(op == 2 && rn == 15) { if s_bit { o.cyc = 2; } else { o.late = bit(rd); } }
++            o.flags = s_bit;
++        }
++        2 if b & 0x8000 == 0 => {
++            match (a >> 4) & 31 {
++                4 => {}
++                12 | 22 => { o.src = bit(rd) | if rn != 15 { bit(rn) } else { 0 }; }
++                16 | 18 | 24 | 26 => { o.src = bit(rn); o.late = bit(rd); } // SSAT / USAT
++                _ => if rn != 15 { o.src = bit(rn); },
++            }
++        }
++        2 => {
++            if b & 0x4000 != 0 || b & 0x1000 != 0 { o.branch = true; o.foldable = b & 0x4000 == 0; }
++            else if (a >> 7) & 7 != 7 { o.branch = true; o.cond = true; o.foldable = true; }
++            else { o.cyc = flat.max(1) as u64; }
++        }
++        _ if a & 0xFE00 == 0xF800 => {
++            if rn != 15 { o.src = bit(rn); }
++            if rn != 15 && a & 0x80 == 0 && b & 0x800 == 0 { o.src |= bit(rm); }
++            if s_bit { if rt == 15 { if (a >> 5) & 3 == 2 { o.load_pc = true; } } else { o.late = bit(rt); } }
++        }
++        _ if a & 0xFF80 == 0xFA00 => {
++            o.src = bit(rm) | if rn != 15 { bit(rn) } else { 0 }; o.flags = s_bit && b & 0x80 == 0;
++        }
++        _ if a & 0xFF80 == 0xFA80 => {
++            o.src = bit(rm) | bit(rn); if flat >= 2 || (a & 0x70 == 0x20 && b & 0x80 != 0) { o.late = bit(rd); }
++        }
++        _ if a & 0xFF80 == 0xFB00 => {
++            o.src = bit(rn) | bit(rm); if rt != 15 { o.acc = bit(rt); } o.late = bit(rd);
++        }
++        _ => {
++            o.src = bit(rn) | bit(rm);
++            match (a >> 4) & 7 {
++                1 | 3 => {
++                    let (x, y) = if a & 0x20 == 0 { ((s.rn as i32).unsigned_abs(), (s.rm as i32).unsigned_abs()) } else { (s.rn, s.rm) };
++                    let n = msb(x) - msb(y);
++                    o.cyc = if y == 0 || x == 0 || n < 0 { 2 } else { 4 + n as u64 / 4 };
++                    o.late = bit(rd);
++                }
++                k => { if k >= 4 { o.acc = bit(rt) | bit(rd); } o.late = bit(rt) | bit(rd); }
++            }
++        }
++    }
++    o
++}
++
++impl Timing {
++    /// Cycles for the instruction in `self.seen`, issued at time `t0`.
++    /// `next_pc` is the PC after it, `tgt_hw` the halfword there, `flat` the
++    /// cost of the original table (used for system instructions only).
++    pub(crate) fn cost(&mut self, t0: u64, next_pc: u32, tgt_hw: u16, flat: u32) -> u32 {
++        let s = self.seen;
++        let seq = self.valid && s.pc == self.next_seq;
++        let len = if s.wide { 4 } else { 2 };
++        if !s.passed {
++            // Failed instruction in an IT block: one cycle (zero for the first after a 16-bit IT handled below).
++            let c = if !s.wide && seq && self.p_it { 0 } else { 1 };
++            self.next_seq = s.pc + len; self.p_wide = s.wide; self.p_foldable = c == 1; self.p_flags = false;
++            self.p_nop = false; self.p_it = false; self.p_pushpop = false; self.valid = true;
++            return c;
++        }
++        let o = if s.wide { decode32(&s, flat) } else { decode16(s.hw0, s.in_it) };
++        // Operand availability.
++        let mut t = t0;
++        for r in 0..17 { let m = 1u32 << r; if o.src & m != 0 { t = t.max(self.ready[r]); } if o.acc & m != 0 { t = t.max(self.ready[r].saturating_sub(1)); } }
++        if o.fpu != 0 {
++            t = t.max(self.fpu_free);
++            for r in 0..32 { let m = 1u32 << r; if o.fsrc & m != 0 { t = t.max(self.sready[r]); } if o.facc & m != 0 { t = t.max(self.sready[r].saturating_sub(1)); } }
++        }
++        let seq_end = s.pc + len;
++        let can_fold = seq && !self.p_wide && self.p_foldable;
++        let mut c = o.cyc; let mut folded = false;
++        if o.branch || o.load_pc {
++            let taken = next_pc != seq_end || o.load_pc;
++            let base = if o.load_pc { o.cyc } else { 0 };
++            let f = (can_fold && o.foldable) as u64;
++            if taken {
++                let u = (next_pc & 2 != 0 && tgt_hw >= 0xE800 && !self.p_pushpop) as u64;
++                let k = !(o.cond && self.p_flags) as u64;
++                c = base + 2 + o.load_pc as u64 + u - (k & f);
++            } else { c = base + 1 - f; }
++            folded = f == 1;
++        } else if o.nop && can_fold { c = 0; folded = true; }
++        else if seq && !s.wide && (self.p_nop || self.p_it) { c -= 1; folded = true; }
++        let end = t + c;
++        // FPU occupancy and late results.
++        if o.fpu != 0 { self.fpu_free = t + o.fpu; }
++        for r in 0..17 { if o.late & (1 << r) != 0 { self.ready[r] = end + 1; } }
++        if o.flate != 0 { let e = (t + o.fpu.max(1)) + 1; for r in 0..32 { if o.flate & (1 << r) != 0 { self.sready[r] = e; } } }
++        self.next_seq = seq_end; self.p_wide = s.wide; self.p_flags = o.flags;
++        self.p_foldable = !folded && (seq || s.pc & 2 == 0);
++        self.p_nop = o.nop && !folded; self.p_it = o.it; self.p_pushpop = o.pushpop; self.valid = next_pc == seq_end;
++        (end - t0) as u32
++    }
++}
++

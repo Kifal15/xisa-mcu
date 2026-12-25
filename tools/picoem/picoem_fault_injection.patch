@@ -1,0 +1,209 @@
+--- a/src/core/execute.rs
++++ b/src/core/execute.rs
+@@ -918,6 +918,7 @@
+         let reglist = (opcode & 0xFF) as u32;
+         let count = reglist.count_ones();
+         let mut addr = self.regs.r[rn];
++        if self.misaligned(addr) { return 1; }
+ 
+         bus.set_burst_mode(true);
+         for i in 0..8 {
+@@ -939,6 +940,7 @@
+         let reglist = (opcode & 0xFF) as u32;
+         let count = reglist.count_ones();
+         let mut addr = self.regs.r[rn];
++        if self.misaligned(addr) { return 1; }
+ 
+         bus.set_burst_mode(true);
+         for i in 0..8 {
+--- a/src/core/execute_fpu.rs
++++ b/src/core/execute_fpu.rs
+@@ -557,6 +557,12 @@
+ // Implementation
+ // ============================================================================
+ 
++/// [xisa patch] See `fpu_v8m_dp`.
++fn old_vsel() -> bool {
++    static E: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *E.get_or_init(|| std::env::var_os("PICOEM_OLD_VSEL").is_some())
++}
++
+ impl CortexM33 {
+     // -- Top-level dispatch --------------------------------------------------
+ 
+@@ -636,7 +642,10 @@
+     fn fpu_v8m_dp(&mut self, hw0: u16, hw1: u16) -> u32 {
+         // D is hw0[6], as in the other VFP encodings.
+         let vd = ((hw1 >> 12) & 0xF) as usize;
+-        let d = ((hw0 >> 6) & 1) as usize;
++        // [xisa patch] PICOEM_OLD_VSEL=1 brings back the decoding of picoem 0.2.6
++        // (D at hw0[4], cc at hw0[6:5]) as a real example of a design fault.
++        let old = old_vsel();
++        let d = ((hw0 >> if old { 4 } else { 6 }) & 1) as usize;
+         let sd = (vd << 1) | d;
+         let vn = (hw0 & 0xF) as usize;
+         let n = ((hw1 >> 7) & 1) as usize;
+@@ -645,7 +654,7 @@
+ 
+         if hw0 & 0x80 == 0 {
+             // VSEL<cc>.F32 — hw0[5:4] = cc: 00=EQ, 01=VS, 10=GE, 11=GT
+-            let cc = (hw0 >> 4) & 0x3;
++            let cc = (hw0 >> if old { 5 } else { 4 }) & 0x3;
+             let take_sn = self.vsel_condition_holds(cc);
+             self.regs.s[sd] = if take_sn {
+                 self.regs.s[sn]
+@@ -1188,6 +1197,7 @@
+             let off = imm8 << 2;
+             let addr = if u != 0 { base.wrapping_add(off) } else { base.wrapping_sub(off) };
+             if s0 + 1 >= 32 { return self.thumb32_undefined(hw0, hw1, bus); }
++            if self.misaligned(addr) { return 1; }
+             if l != 0 {
+                 self.regs.s[s0] = f32::from_bits(self.bus_read32(addr, bus));
+                 self.regs.s[s0 + 1] = f32::from_bits(self.bus_read32(addr.wrapping_add(4), bus));
+@@ -1203,6 +1213,7 @@
+             if words == 0 { return self.thumb32_undefined(hw0, hw1, bus); }
+             let base = self.regs.r[rn];
+             let mut addr = if u != 0 { base } else { base.wrapping_sub((words as u32) << 2) };
++            if self.misaligned(addr) { return 1; }
+             for i in 0..words {
+                 let reg = s0 + i;
+                 if reg >= 32 { break; }
+@@ -1259,6 +1270,7 @@
+             } else {
+                 base.wrapping_sub(offset)
+             };
++            if self.misaligned(addr) { return 1; }
+ 
+             if l != 0 {
+                 // VLDR.32
+@@ -1288,6 +1300,7 @@
+             } else {
+                 base.wrapping_sub((count as u32) << 2) // decrement-before
+             };
++            if self.misaligned(addr) { return 1; }
+ 
+             for i in 0..count {
+                 let reg = sd + i;
+--- a/src/core/execute_thumb32.rs
++++ b/src/core/execute_thumb32.rs
+@@ -698,6 +698,7 @@
+             0b10 => self.regs.r[rn].wrapping_sub(count * 4), // DB: start at Rn - 4*count
+             _ => return self.thumb32_undefined(hw0, hw1, bus),
+         };
++        if self.misaligned(addr) { return 1; }
+ 
+         bus.set_burst_mode(true);
+         for i in 0..16 {
+@@ -900,6 +901,7 @@
+             base.wrapping_sub(offset)
+         };
+         let addr = if p { offset_addr } else { base };
++        if self.misaligned(addr) { return 1; }
+ 
+         bus.set_burst_mode(true);
+         if load {
+--- a/src/core/mod.rs
++++ b/src/core/mod.rs
+@@ -223,6 +223,10 @@
+     pub flog: [u32; 8],
+     pub flog_n: usize,
+     pub flog_last: u32,
++    /// [xisa patch] fault injection: 0 off, else 1 + number of the bit to flip in the next SRAM load.
++    pub flip_load: u32,
++    /// [xisa patch] address and size of the load that was hit.
++    pub flip_hit: (u32, u32),
+ }
+ 
+ impl CortexM33 {
+@@ -233,6 +237,16 @@
+ }
+ 
+ impl CoreCounters {
++    /// [xisa patch] Flip one bit of a loaded value, once.
++    fn flip(&mut self, addr: u32, v: u32, bytes: u32) -> u32 {
++        let bit = (self.flip_load - 1) % (8 * bytes);
++        self.flip_load = 0;
++        self.flip_hit = (addr, bytes);
++        v ^ (1 << bit)
++    }
++    fn flip_u32(&mut self, a: u32, v: u32) -> u32 { self.flip(a, v, 4) }
++    fn flip_u16(&mut self, a: u32, v: u16) -> u16 { self.flip(a, v as u32, 2) as u16 }
++    fn flip_u8(&mut self, a: u32, v: u8) -> u8 { self.flip(a, v as u32, 1) as u8 }
+     pub fn reset(&mut self) {
+         *self = Self::default();
+     }
+@@ -836,11 +850,37 @@
+             }
+             val
+         } else {
+-            bus.read32(addr, self.core_id)
++            let v = bus.read32(addr, self.core_id);
++            if self.counters.flip_load != 0 && addr >> 28 == 2 { self.counters.flip_u32(addr, v) } else { v }
+         }
+     }
+ 
++    /// [xisa patch] Is `addr` in an enabled read-only MPU region? Data writes only;
++    /// the crate stores the MPU registers but did not check accesses against them.
++    fn mpu_denies_write(&self, addr: u32) -> bool {
++        let c = self.ppb.mpu_ctrl;
++        if c & 1 == 0 || (c & 2 == 0 && matches!(self.regs.ipsr(), 2 | 3)) {
++            return false;
++        }
++        self.ppb.mpu_regions[..8]
++            .iter()
++            .any(|&(b, l)| l & 1 != 0 && b & 4 != 0 && addr >= b & !0x1F && addr <= l | 0x1F)
++    }
++
++    /// [xisa patch] LDM, STM, LDRD, STRD and the FP loads and stores take a
++    /// UsageFault (UNALIGNED) unless the address is word-aligned (ARMv8-M).
++    pub(crate) fn misaligned(&mut self, addr: u32) -> bool {
++        if addr & 3 != 0 {
++            self.pending_fault = Some(Fault::UsageFault);
++        }
++        addr & 3 != 0
++    }
++
+     pub(crate) fn bus_write32<B: CoreBus>(&mut self, addr: u32, val: u32, bus: &mut B) {
++        if self.ppb.mpu_ctrl != 0 && (self.mpu_denies_write(addr) || self.mpu_denies_write(addr.wrapping_add(3))) {
++            self.pending_fault = Some(Fault::MemManage);
++            return;
++        }
+         self.counters.classify_access(addr, true);
+         // Phase 0b.2: any data-side write invalidates a peer core's
+         // exclusive monitor. `Emulator::step` snoops this flag after the
+@@ -895,11 +935,16 @@
+             }
+             val
+         } else {
+-            bus.read16(addr, self.core_id)
++            let v = bus.read16(addr, self.core_id);
++            if self.counters.flip_load != 0 && addr >> 28 == 2 { self.counters.flip_u16(addr, v) } else { v }
+         }
+     }
+ 
+     pub(crate) fn bus_write16<B: CoreBus>(&mut self, addr: u32, val: u16, bus: &mut B) {
++        if self.ppb.mpu_ctrl != 0 && (self.mpu_denies_write(addr) || self.mpu_denies_write(addr.wrapping_add(1))) {
++            self.pending_fault = Some(Fault::MemManage);
++            return;
++        }
+         self.counters.classify_access(addr, true);
+         // Phase 0b.2: see `bus_write32` for the monitor-invalidation rationale.
+         self.did_write_this_quantum = true;
+@@ -951,11 +996,16 @@
+             }
+             val
+         } else {
+-            bus.read8(addr, self.core_id)
++            let v = bus.read8(addr, self.core_id);
++            if self.counters.flip_load != 0 && addr >> 28 == 2 { self.counters.flip_u8(addr, v) } else { v }
+         }
+     }
+ 
+     pub(crate) fn bus_write8<B: CoreBus>(&mut self, addr: u32, val: u8, bus: &mut B) {
++        if self.ppb.mpu_ctrl != 0 && self.mpu_denies_write(addr) {
++            self.pending_fault = Some(Fault::MemManage);
++            return;
++        }
+         self.counters.classify_access(addr, true);
+         // Phase 0b.2: see `bus_write32` for the monitor-invalidation rationale.
+         self.did_write_this_quantum = true;
